@@ -101,6 +101,24 @@
       background: #1f2937;
       transition: background 0.08s, box-shadow 0.08s;
     }
+
+    /* Compacte landscape-weergave voor telefoons zodat alles in 1 scherm past */
+    @media (orientation: landscape) and (max-height: 520px) {
+      header { padding-top: 0.35rem !important; padding-bottom: 0.35rem !important; }
+      header p { display: none !important; }
+      main { padding-top: 0.35rem !important; padding-bottom: 0.35rem !important; }
+      footer { display: none !important; }
+      .deck-card { padding: 0.5rem 0.65rem !important; gap: 0.4rem !important; }
+      .turntable-wrap { width: 7.5rem !important; height: 7.5rem !important; }
+      .turntable-label { width: 3rem !important; height: 3rem !important; }
+      .turntable-arm { width: 4.25rem !important; height: 4.25rem !important; }
+      .pitch-slider-container { height: 110px !important; width: 36px !important; }
+      input[type="range"].pitch-slider { width: 102px !important; height: 10px !important; }
+      input[type="range"].pitch-slider::-webkit-slider-thumb { width: 18px !important; height: 26px !important; }
+      .mixer-card { padding: 0.5rem !important; gap: 0.4rem !important; }
+      .vu-led { width: 8px !important; height: 4px !important; }
+      .transport-btn { padding: 0.35rem 0.65rem !important; font-size: 0.7rem !important; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between">
@@ -150,7 +168,7 @@
 
     <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 lg:gap-5 items-stretch">
       <!-- DECK A -->
-      <section class="sm:col-span-5 bg-[#12161d] border border-white/10 rounded-2xl p-3 sm:p-4 lg:p-5 flex flex-col gap-3 sm:gap-4 shadow-xl">
+      <section class="deck-card sm:col-span-5 bg-[#12161d] border border-white/10 rounded-2xl p-3 sm:p-4 lg:p-5 flex flex-col gap-3 sm:gap-4 shadow-xl">
         <div class="flex items-start justify-between gap-2 sm:gap-3">
           <div class="min-w-0">
             <div class="flex items-center gap-2">
@@ -168,16 +186,16 @@
 
         <div class="flex items-center justify-between gap-2 sm:gap-4">
           <!-- Turntable A -->
-          <div class="relative w-36 h-36 sm:w-40 sm:h-40 md:w-48 md:h-48 lg:w-56 lg:h-56 mx-auto shrink-0">
+          <div class="turntable-wrap relative w-36 h-36 sm:w-40 sm:h-40 md:w-48 md:h-48 lg:w-56 lg:h-56 mx-auto shrink-0">
             <div id="vinylA" class="vinyl-disc w-full h-full rounded-full relative flex items-center justify-center">
               <div class="vinyl-sheen absolute inset-0 rounded-full pointer-events-none"></div>
-              <div id="labelA" class="w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-full bg-gradient-to-br from-cyan-500 to-blue-700 flex items-center justify-center overflow-hidden border-2 border-black/60 shadow-inner relative z-10">
+              <div id="labelA" class="turntable-label w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-full bg-gradient-to-br from-cyan-500 to-blue-700 flex items-center justify-center overflow-hidden border-2 border-black/60 shadow-inner relative z-10">
                 <span class="text-[9px] lg:text-[10px] font-bold text-white/90 tracking-wider">SIDE A</span>
               </div>
               <div class="w-3 h-3 rounded-full bg-[#0b0d10] border border-gray-600 absolute z-20"></div>
             </div>
             <!-- Tonearm A -->
-            <svg id="armA" class="tonearm resting absolute -top-2 -right-3 w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 pointer-events-none" viewBox="0 0 100 100">
+            <svg id="armA" class="turntable-arm tonearm resting absolute -top-2 -right-3 w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 pointer-events-none" viewBox="0 0 100 100">
               <circle cx="24" cy="24" r="11" fill="#374151" stroke="#6b7280" stroke-width="2"/>
               <line x1="24" y1="24" x2="24" y2="80" stroke="#9ca3af" stroke-width="4" stroke-linecap="round"/>
               <rect x="18" y="76" width="12" height="16" rx="2" fill="#1f2937" stroke="#9ca3af" stroke-width="1"/>
@@ -199,22 +217,22 @@
         <!-- Transport A -->
         <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
           <div class="flex items-center gap-1.5 sm:gap-2">
-            <button id="playA" class="px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-bold text-xs sm:text-sm transition">
+            <button id="playA" class="transport-btn px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-bold text-xs sm:text-sm transition">
               PLAY
             </button>
-            <button id="cueA" class="px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold text-xs sm:text-sm transition">
+            <button id="cueA" class="transport-btn px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold text-xs sm:text-sm transition">
               CUE
             </button>
           </div>
           <div class="flex items-center gap-1 sm:gap-1.5">
-            <button id="nudgeBackA" class="px-2 sm:px-2.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-mono-tech">◄</button>
-            <button id="nudgeFwdA" class="px-2 sm:px-2.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-mono-tech">►</button>
+            <button id="nudgeBackA" class="transport-btn px-2 sm:px-2.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-mono-tech">◄</button>
+            <button id="nudgeFwdA" class="transport-btn px-2 sm:px-2.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-mono-tech">►</button>
           </div>
         </div>
       </section>
 
       <!-- CENTER MIXER -->
-      <section class="sm:col-span-2 bg-[#12161d] border border-white/10 rounded-2xl p-3 lg:p-4 flex flex-col justify-between gap-3 sm:gap-5 shadow-xl">
+      <section class="mixer-card sm:col-span-2 bg-[#12161d] border border-white/10 rounded-2xl p-3 lg:p-4 flex flex-col justify-between gap-3 sm:gap-5 shadow-xl">
         <div>
           <div class="text-center text-[11px] font-bold tracking-widest text-gray-400 uppercase mb-2 sm:mb-3">Mixer</div>
           <div class="flex justify-center gap-3 sm:gap-4">
@@ -252,7 +270,7 @@
       </section>
 
       <!-- DECK B -->
-      <section class="sm:col-span-5 bg-[#12161d] border border-white/10 rounded-2xl p-3 sm:p-4 lg:p-5 flex flex-col gap-3 sm:gap-4 shadow-xl">
+      <section class="deck-card sm:col-span-5 bg-[#12161d] border border-white/10 rounded-2xl p-3 sm:p-4 lg:p-5 flex flex-col gap-3 sm:gap-4 shadow-xl">
         <div class="flex items-start justify-between gap-2 sm:gap-3">
           <div class="min-w-0">
             <div class="flex items-center gap-2">
@@ -270,16 +288,16 @@
 
         <div class="flex items-center justify-between gap-2 sm:gap-4">
           <!-- Turntable B -->
-          <div class="relative w-36 h-36 sm:w-40 sm:h-40 md:w-48 md:h-48 lg:w-56 lg:h-56 mx-auto shrink-0">
+          <div class="turntable-wrap relative w-36 h-36 sm:w-40 sm:h-40 md:w-48 md:h-48 lg:w-56 lg:h-56 mx-auto shrink-0">
             <div id="vinylB" class="vinyl-disc w-full h-full rounded-full relative flex items-center justify-center">
               <div class="vinyl-sheen absolute inset-0 rounded-full pointer-events-none"></div>
-              <div id="labelB" class="w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-full bg-gradient-to-br from-fuchsia-500 to-purple-700 flex items-center justify-center overflow-hidden border-2 border-black/60 shadow-inner relative z-10">
+              <div id="labelB" class="turntable-label w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-full bg-gradient-to-br from-fuchsia-500 to-purple-700 flex items-center justify-center overflow-hidden border-2 border-black/60 shadow-inner relative z-10">
                 <span class="text-[9px] lg:text-[10px] font-bold text-white/90 tracking-wider">SIDE B</span>
               </div>
               <div class="w-3 h-3 rounded-full bg-[#0b0d10] border border-gray-600 absolute z-20"></div>
             </div>
             <!-- Tonearm B -->
-            <svg id="armB" class="tonearm resting absolute -top-2 -right-3 w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 pointer-events-none" viewBox="0 0 100 100">
+            <svg id="armB" class="turntable-arm tonearm resting absolute -top-2 -right-3 w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 pointer-events-none" viewBox="0 0 100 100">
               <circle cx="24" cy="24" r="11" fill="#374151" stroke="#6b7280" stroke-width="2"/>
               <line x1="24" y1="24" x2="24" y2="80" stroke="#9ca3af" stroke-width="4" stroke-linecap="round"/>
               <rect x="18" y="76" width="12" height="16" rx="2" fill="#1f2937" stroke="#9ca3af" stroke-width="1"/>
@@ -301,16 +319,16 @@
         <!-- Transport B -->
         <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
           <div class="flex items-center gap-1.5 sm:gap-2">
-            <button id="playB" class="px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-black font-bold text-xs sm:text-sm transition">
+            <button id="playB" class="transport-btn px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-black font-bold text-xs sm:text-sm transition">
               PLAY
             </button>
-            <button id="cueB" class="px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold text-xs sm:text-sm transition">
+            <button id="cueB" class="transport-btn px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold text-xs sm:text-sm transition">
               CUE
             </button>
           </div>
           <div class="flex items-center gap-1 sm:gap-1.5">
-            <button id="nudgeBackB" class="px-2 sm:px-2.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-mono-tech">◄</button>
-            <button id="nudgeFwdB" class="px-2 sm:px-2.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-mono-tech">►</button>
+            <button id="nudgeBackB" class="transport-btn px-2 sm:px-2.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-mono-tech">◄</button>
+            <button id="nudgeFwdB" class="transport-btn px-2 sm:px-2.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-mono-tech">►</button>
           </div>
         </div>
       </section>
@@ -1022,14 +1040,19 @@
       if (!token || !playlistId) return;
 
       try {
-        const res = await fetch(`https://api.spotify.com/v1/playlists/${playlistId}/tracks?limit=50`, {
+        let res = await fetch(`https://api.spotify.com/v1/playlists/${playlistId}/tracks?limit=50`, {
           headers: { Authorization: `Bearer ${token}` }
         });
+        if (res.status === 403 || res.status === 404) {
+          res = await fetch(`https://api.spotify.com/v1/playlists/${playlistId}/items?limit=50`, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+        }
         if (!res.ok) {
           let errMsg = '';
           try { const e = await res.json(); errMsg = e.error?.message || ''; } catch (_) {}
           if (res.status === 403) {
-            setSpotifyStatus('Toegang geweigerd (403). Tip: kies een ZELF gemaakte afspeellijst (Spotify blokkeert vaak lijsten zoals Discover Weekly/Daily Mix).', true);
+            setSpotifyStatus(`Spotify weigert toegang (403${errMsg ? ': ' + errMsg : ''}). Log even uit en opnieuw in bij Spotify zodat je nieuwe permissies en User Management actief worden.`, true);
             return;
           }
           setSpotifyStatus(`Kon nummers niet ophalen (${res.status}${errMsg ? ': ' + errMsg : ''}).`, true);
