@@ -123,8 +123,13 @@
 </head>
 <body class="min-h-screen flex flex-col justify-between">
 
+  <!-- Toggle knop voor inklapbare header -->
+  <button id="toggleHeaderBtn" title="Balk in-/uitklappen" class="fixed top-2 right-2 z-40 bg-[#1a1e26]/90 hover:bg-[#252b36] text-gray-200 border border-white/15 rounded-lg px-2.5 py-1 text-[11px] font-semibold shadow-lg backdrop-blur-sm">
+    ▲ Menu
+  </button>
+
   <!-- Header -->
-  <header class="w-full bg-[#12151a] border-b border-white/10 px-4 py-3 sticky top-0 z-30">
+  <header id="topHeader" class="w-full bg-[#12151a] border-b border-white/10 px-4 py-3 pr-20 sticky top-0 z-30 transition-all">
     <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-9 h-9 rounded-full bg-[#1DB954] flex items-center justify-center shadow-lg shadow-[#1DB954]/20">
@@ -393,12 +398,12 @@
   </div>
 
   <footer class="text-center text-[11px] text-gray-500 py-3 border-t border-white/5">
-    Tip: Gebruik een zelf gemaakte Spotify-afspeellijst voor albumhoezen op de vinylplaten.
+    Tip: Gebruik een zelf gemaakte Spotify-afspeellijst voor albumhoezen en previews op de vinylplaten.
   </footer>
 
   <script>
     // =========================================================================
-    // AUDIO ENGINE (Web Audio API)
+    // AUDIO ENGINE (Web Audio API + Spotify Preview Audio)
     // =========================================================================
     let audioCtx = null;
     function ensureAudio() {
@@ -446,14 +451,13 @@
     function generateProceduralTrack(genre, index) {
       const [minBpm, maxBpm] = GENRE_RANGES[genre] || [120, 126];
       const baseBpm = Math.round(minBpm + Math.random() * (maxBpm - minBpm));
-      const rootMidi = 45 + (index * 3) % 12; // A2..G#3
+      const rootMidi = 45 + (index * 3) % 12;
       const scale = buildKeyScale(rootMidi);
       const synthType = SYNTH_TYPES[index % SYNTH_TYPES.length];
       const padType = PAD_TYPES[index % PAD_TYPES.length];
       const introStyle = INTRO_STYLES[index % INTRO_STYLES.length];
       const leadOctave = index % 2 === 0 ? 12 : 24;
 
-      // Unieke drum-patronen (16 stappen)
       let kick = [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0];
       let snare = [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0];
       let hat = [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0];
@@ -497,11 +501,11 @@
         bassPattern,
         leadPattern,
         coverUrl: null,
+        previewUrl: null,
         isSpotify: false
       };
     }
 
-    // 40 tracks (8 per genre)
     const LIBRARY = {};
     Object.keys(GENRE_RANGES).forEach(g => {
       LIBRARY[g] = Array.from({ length: 8 }, (_, i) => generateProceduralTrack(g, i));
@@ -520,8 +524,8 @@
     // DECK STATE
     // =========================================================================
     const decks = {
-      A: { playing: false, pitch: 0, vol: 1, step: 0, bar: 0, timer: null, track: null, level: 0, gainNode: null },
-      B: { playing: false, pitch: 0, vol: 1, step: 0, bar: 0, timer: null, track: null, level: 0, gainNode: null }
+      A: { playing: false, pitch: 0, vol: 1, step: 0, bar: 0, timer: null, track: null, level: 0, gainNode: null, audioEl: null },
+      B: { playing: false, pitch: 0, vol: 1, step: 0, bar: 0, timer: null, track: null, level: 0, gainNode: null, audioEl: null }
     };
     let revealed = false;
 
@@ -531,12 +535,20 @@
       return d.track.baseBpm * (1 + d.pitch / 100);
     }
 
+    function getCrossfaderGain(deckId) {
+      const cf = parseFloat(document.getElementById('crossfader').value);
+      return deckId === 'A' ? Math.cos(cf * 0.5 * Math.PI) : Math.sin(cf * 0.5 * Math.PI);
+    }
+
     function updateDeckGain(deckId) {
       const d = decks[deckId];
-      if (!d.gainNode || !audioCtx) return;
-      const cf = parseFloat(document.getElementById('crossfader').value);
-      const cfGain = deckId === 'A' ? Math.cos(cf * 0.5 * Math.PI) : Math.sin(cf * 0.5 * Math.PI);
-      d.gainNode.gain.setTargetAtTime(d.vol * cfGain, audioCtx.currentTime, 0.02);
+      const finalGain = d.vol * getCrossfaderGain(deckId);
+      if (d.gainNode && audioCtx) {
+        d.gainNode.gain.setTargetAtTime(finalGain, audioCtx.currentTime, 0.02);
+      }
+      if (d.audioEl) {
+        d.audioEl.volume = Math.max(0, Math.min(1, finalGain));
+      }
     }
 
     // Synthesizers
@@ -666,7 +678,7 @@
 
     function scheduleStep(deckId) {
       const d = decks[deckId];
-      if (!d.playing || !d.track || !audioCtx) return;
+      if (!d.playing || !d.track || !audioCtx || d.track.previewUrl) return;
 
       const t = d.track;
       const now = audioCtx.currentTime;
@@ -715,14 +727,28 @@
       d.timer = setTimeout(() => scheduleStep(deckId), stepMs);
     }
 
+    function stopDeckAudio(deckId) {
+      const d = decks[deckId];
+      d.playing = false;
+      clearTimeout(d.timer);
+      if (d.audioEl) {
+        d.audioEl.pause();
+      }
+      document.getElementById('play' + deckId).textContent = 'PLAY';
+      document.getElementById('vinyl' + deckId).classList.remove('playing');
+      document.getElementById('arm' + deckId).classList.remove('on-record');
+      document.getElementById('arm' + deckId).classList.add('resting');
+    }
+
     function togglePlay(deckId) {
       ensureAudio();
       const d = decks[deckId];
       if (!d.gainNode) {
         d.gainNode = audioCtx.createGain();
         d.gainNode.connect(audioCtx.destination);
-        updateDeckGain(deckId);
       }
+      updateDeckGain(deckId);
+
       d.playing = !d.playing;
       const btn = document.getElementById('play' + deckId);
       const vinyl = document.getElementById('vinyl' + deckId);
@@ -733,13 +759,19 @@
         vinyl.classList.add('playing');
         arm.classList.remove('resting');
         arm.classList.add('on-record');
-        scheduleStep(deckId);
+
+        const bpm = getEffectiveBpm(deckId);
+        vinyl.style.animationDuration = `${(60 / (bpm / 3.6)).toFixed(2)}s`;
+
+        if (d.track && d.track.previewUrl && d.audioEl) {
+          d.audioEl.playbackRate = 1 + d.pitch / 100;
+          d.audioEl.play().catch(err => console.warn('Audio afspelen mislukt:', err));
+          d.level = 0.7;
+        } else {
+          scheduleStep(deckId);
+        }
       } else {
-        btn.textContent = 'PLAY';
-        vinyl.classList.remove('playing');
-        arm.classList.remove('on-record');
-        arm.classList.add('resting');
-        clearTimeout(d.timer);
+        stopDeckAudio(deckId);
       }
     }
 
@@ -747,16 +779,36 @@
       const d = decks[deckId];
       d.step = 0;
       d.bar = 0;
-      document.getElementById('section' + deckId).textContent = 'INTRO';
+      if (d.audioEl) d.audioEl.currentTime = 0;
+      document.getElementById('section' + deckId).textContent = d.track?.previewUrl ? 'PREVIEW' : 'INTRO';
     }
 
     function renderDeckTrack(deckId, track) {
-      decks[deckId].track = track;
-      decks[deckId].step = 0;
-      decks[deckId].bar = 0;
+      const d = decks[deckId];
+      stopDeckAudio(deckId);
+      if (d.audioEl) {
+        d.audioEl.pause();
+        d.audioEl = null;
+      }
+
+      d.track = track;
+      d.step = 0;
+      d.bar = 0;
       document.getElementById('title' + deckId).textContent = track.title;
       document.getElementById('artist' + deckId).textContent = track.artist;
-      document.getElementById('section' + deckId).textContent = 'INTRO';
+
+      if (track.previewUrl) {
+        const audio = new Audio(track.previewUrl);
+        audio.loop = true;
+        audio.crossOrigin = 'anonymous';
+        audio.playbackRate = 1 + d.pitch / 100;
+        audio.volume = d.vol * getCrossfaderGain(deckId);
+        d.audioEl = audio;
+        document.getElementById('section' + deckId).textContent = 'SPOTIFY 30S';
+      } else {
+        document.getElementById('section' + deckId).textContent = track.isSpotify ? 'GEEN PREVIEW' : 'INTRO';
+      }
+
       document.getElementById('bpm' + deckId).textContent = revealed ? getEffectiveBpm(deckId).toFixed(1) : '???';
 
       const label = document.getElementById('label' + deckId);
@@ -803,7 +855,11 @@
     function updateVuMeters() {
       ['A', 'B'].forEach(id => {
         const d = decks[id];
-        d.level = Math.max(0, d.level * 0.86);
+        if (d.playing && d.audioEl) {
+          d.level = 0.35 + Math.random() * 0.55;
+        } else {
+          d.level = Math.max(0, d.level * 0.86);
+        }
         const leds = document.getElementById('vu' + id).children;
         const litCount = Math.round(d.level * leds.length);
         for (let i = 0; i < leds.length; i++) {
@@ -820,6 +876,13 @@
     // =========================================================================
     // EVENT LISTENERS (UI)
     // =========================================================================
+    document.getElementById('toggleHeaderBtn').addEventListener('click', () => {
+      const header = document.getElementById('topHeader');
+      const btn = document.getElementById('toggleHeaderBtn');
+      const isHidden = header.classList.toggle('hidden');
+      btn.textContent = isHidden ? '▼ Menu' : '▲ Menu';
+    });
+
     document.getElementById('playA').addEventListener('click', () => togglePlay('A'));
     document.getElementById('playB').addEventListener('click', () => togglePlay('B'));
     document.getElementById('cueA').addEventListener('click', () => cueDeck('A'));
@@ -831,12 +894,18 @@
       document.getElementById('pitch' + id).addEventListener('input', e => {
         const val = parseFloat(e.target.value);
         decks[id].pitch = val;
+        if (decks[id].audioEl) {
+          decks[id].audioEl.playbackRate = 1 + val / 100;
+        }
+        const bpm = getEffectiveBpm(id);
+        document.getElementById('vinyl' + id).style.animationDuration = `${(60 / (bpm / 3.6)).toFixed(2)}s`;
         document.getElementById('pitchVal' + id).textContent = `${val > 0 ? '+' : ''}${val.toFixed(1)}%`;
-        if (revealed) document.getElementById('bpm' + id).textContent = getEffectiveBpm(id).toFixed(1);
+        if (revealed) document.getElementById('bpm' + id).textContent = bpm.toFixed(1);
       });
       document.getElementById('resetPitch' + id).addEventListener('click', () => {
         document.getElementById('pitch' + id).value = 0;
         decks[id].pitch = 0;
+        if (decks[id].audioEl) decks[id].audioEl.playbackRate = 1;
         document.getElementById('pitchVal' + id).textContent = '0.0%';
         if (revealed) document.getElementById('bpm' + id).textContent = getEffectiveBpm(id).toFixed(1);
       });
@@ -846,8 +915,14 @@
         document.getElementById('volVal' + id).textContent = `${Math.round(v * 100)}%`;
         updateDeckGain(id);
       });
-      document.getElementById('nudgeBack' + id).addEventListener('click', () => { decks[id].step = (decks[id].step + 15) % 16; });
-      document.getElementById('nudgeFwd' + id).addEventListener('click', () => { decks[id].step = (decks[id].step + 1) % 16; });
+      document.getElementById('nudgeBack' + id).addEventListener('click', () => {
+        if (decks[id].audioEl) decks[id].audioEl.currentTime = Math.max(0, decks[id].audioEl.currentTime - 0.12);
+        else decks[id].step = (decks[id].step + 15) % 16;
+      });
+      document.getElementById('nudgeFwd' + id).addEventListener('click', () => {
+        if (decks[id].audioEl) decks[id].audioEl.currentTime += 0.12;
+        else decks[id].step = (decks[id].step + 1) % 16;
+      });
     });
 
     document.getElementById('crossfader').addEventListener('input', () => {
@@ -1068,7 +1143,11 @@
           return;
         }
 
-        const shuffled = [...tracks].sort(() => Math.random() - 0.5);
+        // Geef voorkeur aan nummers die een echte 30s preview_url hebben
+        const withPreview = tracks.filter(t => t.preview_url);
+        const pool = withPreview.length >= 2 ? withPreview : tracks;
+
+        const shuffled = [...pool].sort(() => Math.random() - 0.5);
         const pickA = shuffled[0];
         const pickB = shuffled[1];
 
@@ -1091,17 +1170,28 @@
         baseA.title = pickA.name;
         baseA.artist = (pickA.artists || []).map(a => a.name).join(', ') || 'Onbekend';
         baseA.coverUrl = pickA.album?.images?.[0]?.url || null;
+        baseA.previewUrl = pickA.preview_url || null;
         baseA.baseBpm = Math.round(bpmA * 10) / 10;
         baseA.isSpotify = true;
 
         baseB.title = pickB.name;
         baseB.artist = (pickB.artists || []).map(a => a.name).join(', ') || 'Onbekend';
         baseB.coverUrl = pickB.album?.images?.[0]?.url || null;
+        baseB.previewUrl = pickB.preview_url || null;
         baseB.baseBpm = Math.round(bpmB * 10) / 10;
         baseB.isSpotify = true;
 
         renderDeckTrack('A', baseA);
         renderDeckTrack('B', baseB);
+
+        const banner = document.getElementById('resultBanner');
+        if (!baseA.previewUrl || !baseB.previewUrl) {
+          banner.classList.remove('hidden');
+          banner.innerHTML = `<span class="text-amber-300 font-semibold">Let op:</span> Spotify geeft niet voor elk nummer een 30s audio-preview terug. Waar <code class="font-mono-tech">GEEN PREVIEW</code> staat, hoor je de ingebouwde beat als fallback.`;
+        } else {
+          banner.classList.add('hidden');
+        }
+
         document.getElementById('spotifyModal').classList.add('hidden');
       } catch (err) {
         setSpotifyStatus(`Fout bij inladen nummers: ${err.message}`, true);
