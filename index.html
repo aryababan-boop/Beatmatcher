@@ -1219,9 +1219,11 @@
           return;
         }
         (data.items || []).forEach(pl => {
+          if (!pl || !pl.id) return;
+          const total = pl.tracks?.total ?? pl.items?.total ?? '?';
           const opt = document.createElement('option');
           opt.value = pl.id;
-          opt.textContent = `${pl.name} (${pl.tracks.total})`;
+          opt.textContent = `${pl.name || 'Naamloze lijst'} (${total})`;
           select.appendChild(opt);
         });
       } catch (e) {
