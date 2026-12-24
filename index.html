@@ -1239,10 +1239,22 @@
         const res = await fetch(`https://api.spotify.com/v1/playlists/${playlistId}/tracks?limit=50`, {
           headers: { Authorization: `Bearer ${spotifyToken}` }
         });
+        if (!res.ok) {
+          let errMsg = '';
+          try {
+            const errData = await res.json();
+            errMsg = errData.error?.message || '';
+          } catch (_) {}
+          setSpotifyStatus(`Kon nummers niet ophalen (${res.status}${errMsg ? ': ' + errMsg : ''}).`, true);
+          return;
+        }
         const data = await res.json();
-        const items = (data.items || []).map(i => i.track).filter(t => t && t.id);
+        // Ondersteun zowel i.track (oud) als i.item (nieuw) of direct een track-object
+        const items = (data.items || [])
+          .map(i => i?.track || i?.item || (i?.id ? i : null))
+          .filter(t => t && t.id);
         if (items.length < 2) {
-          setSpotifyStatus('Deze afspeellijst heeft minimaal 2 nummers nodig.', true);
+          setSpotifyStatus(`Geen bruikbare nummers gevonden (gevonden: ${items.length}). Controleer of de lijst openbare/normale tracks bevat.`, true);
           return;
         }
         const iA = Math.floor(Math.random() * items.length);
@@ -1300,7 +1312,7 @@
         document.getElementById('spotifyModal').classList.add('hidden');
         spotifyStatusEl.classList.add('hidden');
       } catch (e) {
-        setSpotifyStatus('Fout bij inladen van Spotify-nummers.', true);
+        setSpotifyStatus('Fout bij inladen van Spotify-nummers: ' + (e.message || 'onbekend'), true);
       }
     }
 
