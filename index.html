@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="nl">
 <head>
@@ -1120,12 +1121,67 @@
       const scope = 'playlist-read-private playlist-read-collaborative';
       const url = `https://accounts.spotify.com/authorize?client_id=${encodeURIComponent(clientId)}&response_type=code&redirect_uri=${encodeURIComponent(redirectUri)}&code_challenge_method=S256&code_challenge=${challenge}&scope=${encodeURIComponent(scope)}`;
 
-      // Probeer in een nieuw tabblad te openen (omzeilt CSP-blokkade in preview-iframes)
+      // Op een echte gehoste URL (zoals GitHub Pages) direct in hetzelfde tabblad inloggen
+      if (window.location.protocol === 'https:' || window.location.protocol === 'http:') {
+        window.location.href = url;
+        return;
+      }
+
+      // Fallback voor lokale preview-iframes
       const win = window.open(url, '_blank', 'noopener,noreferrer');
       if (!win) {
-        setSpotifyStatus('De preview blokkeert redirects (CSP). Open dit HTML-bestand lokaal of host het op eigen domein (bijv. localhost / GitHub Pages) om in te loggen met Spotify.', true);
+        setSpotifyStatus('De preview blokkeert redirects (CSP). Open dit HTML-bestand via GitHub Pages of een lokale webserver om in te loggen met Spotify.', true);
       } else {
-        setSpotifyStatus('Spotify-login is geopend in een nieuw tabblad. Tip: voor de terugkeer-redirect werkt dit het best als je het bestand lokaal host.');
+        setSpotifyStatus('Spotify-login is geopend in een nieuw tabblad.');
+      }
+    }
+
+    async function handleSpotifyCallback() {
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get('code');
+      const error = params.get('error');
+      if (error) {
+        setSpotifyStatus('Spotify-login geannuleerd of geweigerd: ' + error, true);
+        window.history.replaceState({}, document.title, window.location.pathname);
+        return;
+      }
+      if (!code) return;
+
+      const clientId = localStorage.getItem('spotify_client_id');
+      const verifier = localStorage.getItem('spotify_pkce_verifier');
+      if (!clientId || !verifier) {
+        setSpotifyStatus('Login-sessie niet gevonden. Probeer opnieuw in te loggen.', true);
+        return;
+      }
+
+      const redirectUri = window.location.href.split('?')[0].split('#')[0];
+      try {
+        const res = await fetch('https://accounts.spotify.com/api/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            client_id: clientId,
+            grant_type: 'authorization_code',
+            code,
+            redirect_uri: redirectUri,
+            code_verifier: verifier
+          })
+        });
+        const data = await res.json();
+        if (data.access_token) {
+          spotifyToken = data.access_token;
+          localStorage.setItem('spotify_access_token', spotifyToken);
+          // Verwijder ?code=... uit de URL zodat hij netjes blijft
+          window.history.replaceState({}, document.title, window.location.pathname);
+          updateSpotifyModalUI();
+          openSpotifyModal();
+        } else {
+          setSpotifyStatus('Kon geen Spotify-token ophalen: ' + (data.error_description || data.error || 'onbekende fout'), true);
+          document.getElementById('spotifyModal').classList.remove('hidden');
+        }
+      } catch (e) {
+        setSpotifyStatus('Netwerkfout bij het ophalen van het Spotify-token.', true);
+        document.getElementById('spotifyModal').classList.remove('hidden');
       }
     }
 
@@ -1360,3 +1416,4 @@
   </script>
 </body>
 </html>
+```
