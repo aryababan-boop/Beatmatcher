@@ -12,6 +12,7 @@
       background: #0b0d10;
       color: #e5e7eb;
       overflow-x: hidden;
+      overscroll-behavior: none;
     }
     .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
 
@@ -53,6 +54,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      touch-action: none;
     }
     input[type="range"].pitch-slider {
       -webkit-appearance: none;
@@ -65,6 +67,7 @@
       transform: rotate(-90deg);
       box-shadow: inset 0 2px 6px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.07);
       cursor: pointer;
+      touch-action: none;
     }
     input[type="range"].pitch-slider::-webkit-slider-thumb {
       -webkit-appearance: none;
@@ -84,6 +87,7 @@
       border-radius: 5px;
       box-shadow: inset 0 2px 5px rgba(0,0,0,0.9);
       cursor: pointer;
+      touch-action: none;
     }
     input[type="range"].crossfader::-webkit-slider-thumb {
       -webkit-appearance: none;
