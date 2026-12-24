@@ -2,1158 +2,967 @@
 <html lang="nl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>DJ Beatmatch Trainer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vinyl Beatmatch Trainer</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <style>
-    :root {
-      --bg: #070a0f;
-    }
-    html, body {
-      margin: 0;
-      padding: 0;
-      height: 100vh;
-      height: 100dvh;
+    body {
       font-family: 'Inter', sans-serif;
-      background-color: var(--bg);
-      color: #f1f5f9;
-      overflow: hidden;
-      overscroll-behavior: none;
-      -webkit-user-select: none;
-      user-select: none;
+      background: #0b0d10;
+      color: #e5e7eb;
+      overflow-x: hidden;
     }
-    .font-mono-tech {
-      font-family: 'JetBrains Mono', monospace;
-    }
+    .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
 
-    /* Vinylplaat */
     .vinyl-disc {
       background:
-        radial-gradient(circle at center, #0f172a 0%, #0f172a 24%, transparent 25%),
-        repeating-radial-gradient(circle at center, #0b0e14 0px, #0b0e14 2px, #1a2232 3px, #0b0e14 4px);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.8), inset 0 0 0 2px rgba(255, 255, 255, 0.08);
+        radial-gradient(circle at center, #111 0%, #111 32%, transparent 32.5%),
+        repeating-radial-gradient(circle at center, #141414 0px, #141414 2px, #1f1f1f 3px, #141414 4px);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.8), inset 0 0 0 2px rgba(255,255,255,0.08);
     }
     .vinyl-disc.playing {
-      animation: spin 1.8s linear infinite;
+      animation: spin-vinyl linear infinite;
     }
-    @keyframes spin {
+    @keyframes spin-vinyl {
       from { transform: rotate(0deg); }
       to { transform: rotate(360deg); }
     }
+    .vinyl-sheen {
+      background: conic-gradient(
+        from 0deg,
+        transparent 0deg,
+        rgba(255,255,255,0.09) 35deg,
+        transparent 70deg,
+        transparent 180deg,
+        rgba(255,255,255,0.09) 215deg,
+        transparent 250deg
+      );
+    }
+    .tonearm {
+      transform-origin: 24px 24px;
+      transition: transform 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    .tonearm.resting { transform: rotate(-18deg); }
+    .tonearm.on-record { transform: rotate(16deg); }
 
-    /* Verticale Pitch Fader (Technics-stijl: omhoog = -12%, omlaag = +12%) */
+    .pitch-slider-container {
+      position: relative;
+      width: 48px;
+      height: 185px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
     input[type="range"].pitch-slider {
       -webkit-appearance: none;
       appearance: none;
-      width: 148px;
-      height: 16px;
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 8px;
+      width: 170px;
+      height: 12px;
+      background: #1a1d24;
+      border-radius: 6px;
       outline: none;
-      transform: rotate(90deg);
-      transform-origin: center;
+      transform: rotate(-90deg);
+      box-shadow: inset 0 2px 6px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.07);
       cursor: pointer;
-      touch-action: none;
     }
     input[type="range"].pitch-slider::-webkit-slider-thumb {
       -webkit-appearance: none;
-      appearance: none;
-      width: 32px;
-      height: 46px;
-      border-radius: 8px;
-      background: linear-gradient(90deg, #94a3b8 0%, #f8fafc 42%, #0f172a 48%, #0f172a 52%, #f8fafc 58%, #94a3b8 100%);
-      border: 2px solid #0f172a;
-      cursor: grab;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.85);
+      width: 24px;
+      height: 36px;
+      border-radius: 4px;
+      background: linear-gradient(180deg, #4b5563 0%, #1f2937 45%, #f3f4f6 48%, #f3f4f6 52%, #1f2937 55%, #111827 100%);
+      border: 1px solid #6b7280;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.8);
     }
-    input[type="range"].pitch-slider::-moz-range-thumb {
-      width: 32px;
-      height: 46px;
-      border-radius: 8px;
-      background: linear-gradient(90deg, #94a3b8 0%, #f8fafc 42%, #0f172a 48%, #0f172a 52%, #f8fafc 58%, #94a3b8 100%);
-      border: 2px solid #0f172a;
-      cursor: grab;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.85);
-    }
-
-    /* Trim slider */
-    input[type="range"].trim-slider {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 100%;
-      height: 6px;
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 999px;
-      touch-action: none;
-    }
-    input[type="range"].trim-slider::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 16px;
-      height: 16px;
-      border-radius: 999px;
-      background: #f8fafc;
-      border: 2px solid #0f172a;
-      cursor: pointer;
-    }
-
-    /* Crossfader */
     input[type="range"].crossfader {
       -webkit-appearance: none;
       appearance: none;
+      width: 100%;
       height: 10px;
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 999px;
-      touch-action: none;
+      background: #14171d;
+      border-radius: 5px;
+      box-shadow: inset 0 2px 5px rgba(0,0,0,0.9);
+      cursor: pointer;
     }
     input[type="range"].crossfader::-webkit-slider-thumb {
       -webkit-appearance: none;
-      appearance: none;
-      width: 24px;
-      height: 30px;
-      border-radius: 6px;
-      background: linear-gradient(90deg, #94a3b8 0%, #f8fafc 45%, #0f172a 50%, #f8fafc 55%, #94a3b8 100%);
-      border: 2px solid #0f172a;
-      cursor: pointer;
-    }
-
-    /* LED Level Meters */
-    .vu-meter {
-      display: flex;
-      flex-direction: column-reverse;
-      gap: 3px;
-      background: #090c12;
-      padding: 4px;
-      border-radius: 6px;
-      border: 1px solid #1e293b;
+      width: 28px;
+      height: 38px;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #374151 0%, #111827 45%, #1DB954 48%, #1DB954 52%, #111827 55%, #374151 100%);
+      border: 1px solid #4b5563;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.8);
     }
     .vu-led {
-      width: 14px;
+      width: 10px;
       height: 6px;
       border-radius: 2px;
-      background: #1e293b;
-      transition: background-color 0.05s ease, box-shadow 0.05s ease;
-    }
-    .vu-led.on-green { background: #10b981; box-shadow: 0 0 6px #10b981; }
-    .vu-led.on-amber { background: #f59e0b; box-shadow: 0 0 6px #f59e0b; }
-    .vu-led.on-red { background: #ef4444; box-shadow: 0 0 6px #ef4444; }
-
-    /* Compacte styling voor mobiele landschapsmodus */
-    @media (orientation: landscape) and (max-height: 540px) {
-      header { padding-top: 0.25rem; padding-bottom: 0.25rem; }
-      main { padding: 0.35rem; gap: 0.35rem; }
-      .deck-panel { padding: 0.5rem; gap: 0.35rem; }
-      .vinyl-disc { width: 6.25rem !important; height: 6.25rem !important; }
-      .vinyl-label { width: 2.5rem !important; height: 2.5rem !important; }
-      .pitch-wrapper { height: 9.25rem !important; padding: 0 !important; }
-      .pitch-track-box { height: 6rem !important; }
-      input[type="range"].pitch-slider { width: 96px; height: 14px; }
-      input[type="range"].pitch-slider::-webkit-slider-thumb { width: 26px; height: 38px; }
-      input[type="range"].pitch-slider::-moz-range-thumb { width: 26px; height: 38px; }
-      .vu-led { width: 12px; height: 4px; }
+      background: #1f2937;
+      transition: background 0.08s, box-shadow 0.08s;
     }
   </style>
 </head>
-<body class="h-screen flex flex-col overflow-hidden">
+<body class="min-h-screen flex flex-col justify-between">
 
   <!-- Header -->
-  <header class="w-full bg-[#0e1219] border-b border-slate-800 px-3 py-2 flex items-center justify-between gap-2 shrink-0">
-    <div class="flex items-center gap-2 min-w-0">
-      <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-cyan-500 to-rose-500 flex items-center justify-center font-extrabold text-xs shrink-0">DJ</div>
-      <div class="truncate">
-        <h1 class="text-xs sm:text-sm font-extrabold tracking-tight truncate">Beatmatch Trainer</h1>
-        <p class="hidden sm:block text-[10px] text-slate-400">Match beide decks op gehoor &bull; BPM verborgen</p>
+  <header class="w-full bg-[#12151a] border-b border-white/10 px-4 py-3 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-full bg-[#1DB954] flex items-center justify-center shadow-lg shadow-[#1DB954]/20">
+          <svg class="w-5 h-5 text-black" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424c-.18.295-.563.387-.857.207-2.35-1.434-5.305-1.76-8.786-.963-.335.077-.67-.133-.746-.47-.077-.334.132-.67.47-.745 3.809-.871 7.076-.496 9.713 1.115.293.18.386.563.206.856zm1.223-2.722c-.226.367-.706.482-1.072.257-2.687-1.652-6.785-2.131-9.965-1.166-.413.125-.849-.106-.973-.517-.125-.413.108-.849.52-.973 3.632-1.102 8.147-.568 11.234 1.328.366.226.48.707.256 1.071zm.105-2.835C14.692 8.95 9.375 8.775 6.297 9.71c-.493.15-1.016-.128-1.166-.62-.149-.493.129-1.016.621-1.166 3.532-1.073 9.404-.865 13.115 1.338.445.264.59.838.327 1.282-.264.443-.839.59-1.28.323z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Vinyl Beatmatch Trainer</h1>
+          <p class="text-[11px] text-gray-400">Match Deck A &amp; Deck B op gehoor &bull; BPM verborgen</p>
+        </div>
       </div>
-    </div>
 
-    <div class="flex items-center gap-2 shrink-0">
-      <select id="genreSelect" class="bg-slate-900 border border-slate-700 text-xs rounded-lg px-2 py-1.5 focus:outline-none focus:border-cyan-500">
-        <option value="random">Random Mix</option>
-        <option value="house">House</option>
-        <option value="techno">Techno</option>
-        <option value="disco">Disco / Funk</option>
-        <option value="hiphop">Hip-Hop</option>
-        <option value="dnb">Drum &amp; Bass</option>
-      </select>
-      <button id="newRoundBtn" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition active:scale-95">
-        Nieuwe
-      </button>
-      <button id="spotifyBtn" class="bg-[#1DB954] hover:bg-[#1ed760] text-black font-extrabold text-xs px-2.5 py-1.5 rounded-lg transition active:scale-95 flex items-center gap-1">
-        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424c-.18.295-.563.387-.857.207-2.35-1.434-5.305-1.76-8.786-.963-.335.077-.67-.133-.746-.47-.077-.334.132-.67.47-.745 3.809-.871 7.076-.496 9.713 1.115.293.18.386.563.206.856zm1.223-2.722c-.226.367-.706.482-1.072.257-2.687-1.652-6.785-2.131-9.965-1.166-.413.125-.849-.106-.973-.517-.125-.413.108-.849.52-.973 3.632-1.102 8.147-.568 11.234 1.328.366.226.48.707.256 1.071zm.105-2.835C14.692 8.95 9.375 8.775 6.297 9.71c-.493.15-1.016-.128-1.166-.62-.149-.493.129-1.016.621-1.166 3.532-1.073 9.404-.865 13.115 1.338.445.264.59.838.327 1.282-.264.443-.839.59-1.28.323z"/></svg>
-        <span class="hidden sm:inline" id="spotifyBtnText">Spotify</span>
-      </button>
-      <div class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-mono-tech">
-        <span class="text-slate-400">Streak</span> <span id="streakVal" class="text-emerald-400 font-bold">0</span>
+      <div class="flex flex-wrap items-center justify-center gap-2">
+        <select id="genreSelect" class="bg-[#1a1e26] text-gray-200 text-xs sm:text-sm rounded-lg border border-white/10 px-3 py-2 focus:outline-none focus:border-[#1DB954]">
+          <option value="house">House (118–128 BPM)</option>
+          <option value="techno">Techno (128–138 BPM)</option>
+          <option value="disco">Disco / Funk (112–124 BPM)</option>
+          <option value="hiphop">Hip-Hop (86–98 BPM)</option>
+          <option value="dnb">Drum &amp; Bass (168–176 BPM)</option>
+        </select>
+
+        <button id="newRoundBtn" class="bg-white/10 hover:bg-white/15 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-lg border border-white/10 transition">
+          Nieuwe Ronde
+        </button>
+
+        <button id="revealBtn" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs sm:text-sm font-semibold px-3 py-2 rounded-lg border border-amber-500/30 transition">
+          Check BPM
+        </button>
+
+        <button id="spotifyBtn" class="bg-[#1DB954] hover:bg-[#1ed760] text-black text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg transition flex items-center gap-1.5">
+          <span>Spotify</span>
+        </button>
       </div>
     </div>
   </header>
 
-  <!-- Main DJ Booth -->
-  <main class="flex-1 w-full max-w-7xl mx-auto p-2 sm:p-4 grid grid-cols-1 landscape:grid-cols-12 lg:grid-cols-12 gap-2 sm:gap-4 items-stretch overflow-hidden">
+  <!-- Main Workspace -->
+  <main class="max-w-7xl w-full mx-auto px-2 sm:px-4 py-3 sm:py-6 flex-1">
+    <div id="resultBanner" class="hidden mb-4 rounded-xl border border-white/10 bg-[#141820] px-4 py-3 text-center text-sm"></div>
 
-    <!-- DECK A -->
-    <section class="deck-panel landscape:col-span-5 lg:col-span-5 bg-[#10141c] border border-slate-800 rounded-2xl p-3 flex flex-col justify-between gap-2 min-h-0">
-      <div class="flex items-start justify-between gap-2">
-        <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
-            <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">DECK A</span>
-            <span id="genreA" class="text-[10px] text-slate-400 uppercase font-semibold truncate">-</span>
+    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 lg:gap-5 items-stretch">
+      <!-- DECK A -->
+      <section class="sm:col-span-5 bg-[#12161d] border border-white/10 rounded-2xl p-3 sm:p-4 lg:p-5 flex flex-col gap-3 sm:gap-4 shadow-xl">
+        <div class="flex items-start justify-between gap-2 sm:gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">DECK A</span>
+              <span id="sectionA" class="text-[11px] font-mono-tech text-gray-400">INTRO</span>
+            </div>
+            <h2 id="titleA" class="text-sm sm:text-base font-bold text-white truncate mt-1">Laden...</h2>
+            <p id="artistA" class="text-xs text-gray-400 truncate">—</p>
           </div>
-          <h2 id="titleA" class="text-xs sm:text-sm font-bold truncate mt-0.5">Laden...</h2>
-          <p id="artistA" class="text-[10px] text-slate-400 truncate">-</p>
+          <div class="text-right shrink-0">
+            <div class="text-[10px] text-gray-500 uppercase">BPM</div>
+            <div id="bpmA" class="font-mono-tech text-base sm:text-lg font-bold text-cyan-300">???</div>
+          </div>
         </div>
-        <div class="text-right shrink-0">
-          <div class="text-[9px] text-slate-500 uppercase">BPM</div>
-          <div id="bpmA" class="text-xs sm:text-sm font-mono-tech font-bold text-cyan-400">???</div>
-        </div>
-      </div>
 
-      <!-- Vinyl + Pitch -->
-      <div class="flex-1 flex items-center justify-around gap-2 min-h-0">
-        <div class="flex flex-col items-center gap-1">
-          <div id="vinylA" class="vinyl-disc w-28 h-28 sm:w-44 sm:h-44 rounded-full flex items-center justify-center relative">
-            <div id="labelA" class="vinyl-label w-11 h-11 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-cyan-500 to-blue-700 flex items-center justify-center border-2 border-slate-900 bg-cover bg-center overflow-hidden">
-              <div class="w-2.5 h-2.5 rounded-full bg-[#070a0f] shrink-0"></div>
+        <div class="flex items-center justify-between gap-2 sm:gap-4">
+          <!-- Turntable A -->
+          <div class="relative w-36 h-36 sm:w-40 sm:h-40 md:w-48 md:h-48 lg:w-56 lg:h-56 mx-auto shrink-0">
+            <div id="vinylA" class="vinyl-disc w-full h-full rounded-full relative flex items-center justify-center">
+              <div class="vinyl-sheen absolute inset-0 rounded-full pointer-events-none"></div>
+              <div id="labelA" class="w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-full bg-gradient-to-br from-cyan-500 to-blue-700 flex items-center justify-center overflow-hidden border-2 border-black/60 shadow-inner relative z-10">
+                <span class="text-[9px] lg:text-[10px] font-bold text-white/90 tracking-wider">SIDE A</span>
+              </div>
+              <div class="w-3 h-3 rounded-full bg-[#0b0d10] border border-gray-600 absolute z-20"></div>
+            </div>
+            <!-- Tonearm A -->
+            <svg id="armA" class="tonearm resting absolute -top-2 -right-3 w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 pointer-events-none" viewBox="0 0 100 100">
+              <circle cx="24" cy="24" r="11" fill="#374151" stroke="#6b7280" stroke-width="2"/>
+              <line x1="24" y1="24" x2="24" y2="80" stroke="#9ca3af" stroke-width="4" stroke-linecap="round"/>
+              <rect x="18" y="76" width="12" height="16" rx="2" fill="#1f2937" stroke="#9ca3af" stroke-width="1"/>
+            </svg>
+          </div>
+
+          <!-- Pitch A -->
+          <div class="flex flex-col items-center gap-1 shrink-0">
+            <span class="text-[10px] font-mono-tech text-gray-400">+12%</span>
+            <div class="pitch-slider-container">
+              <input id="pitchA" type="range" min="-12" max="12" step="0.1" value="0" class="pitch-slider" />
+            </div>
+            <span class="text-[10px] font-mono-tech text-gray-400">-12%</span>
+            <span id="pitchValA" class="font-mono-tech text-xs text-cyan-300 mt-1">0.0%</span>
+            <button id="resetPitchA" class="text-[10px] px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-gray-300">0%</button>
+          </div>
+        </div>
+
+        <!-- Transport A -->
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <button id="playA" class="px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-bold text-xs sm:text-sm transition">
+              PLAY
+            </button>
+            <button id="cueA" class="px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold text-xs sm:text-sm transition">
+              CUE
+            </button>
+          </div>
+          <div class="flex items-center gap-1 sm:gap-1.5">
+            <button id="nudgeBackA" class="px-2 sm:px-2.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-mono-tech">◄</button>
+            <button id="nudgeFwdA" class="px-2 sm:px-2.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-mono-tech">►</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- CENTER MIXER -->
+      <section class="sm:col-span-2 bg-[#12161d] border border-white/10 rounded-2xl p-3 lg:p-4 flex flex-col justify-between gap-3 sm:gap-5 shadow-xl">
+        <div>
+          <div class="text-center text-[11px] font-bold tracking-widest text-gray-400 uppercase mb-2 sm:mb-3">Mixer</div>
+          <div class="flex justify-center gap-3 sm:gap-4">
+            <div class="flex flex-col items-center gap-1">
+              <div id="vuA" class="flex flex-col-reverse gap-1"></div>
+              <span class="text-[10px] text-cyan-300 font-bold mt-1">A</span>
+            </div>
+            <div class="flex flex-col items-center gap-1">
+              <div id="vuB" class="flex flex-col-reverse gap-1"></div>
+              <span class="text-[10px] text-fuchsia-300 font-bold mt-1">B</span>
             </div>
           </div>
-          <span id="sectionA" class="text-[9px] font-mono-tech uppercase tracking-wider text-cyan-400/80">INTRO</span>
         </div>
 
-        <!-- Verticale Pitch Fader A -->
-        <div class="pitch-wrapper flex flex-col items-center justify-between h-52 py-1 shrink-0">
-          <span class="text-[10px] font-mono-tech text-cyan-400 leading-none z-10">-12%</span>
-          <div class="pitch-track-box relative h-36 w-12 flex items-center justify-center">
-            <input id="pitchA" type="range" min="-12" max="12" step="0.1" value="0" class="pitch-slider" aria-label="Tempo slider Deck A">
+        <div class="space-y-2 sm:space-y-3">
+          <div class="flex items-center justify-between text-[10px] sm:text-[11px] font-mono-tech text-gray-400">
+            <span>VOL A</span><span id="volValA">100%</span>
           </div>
-          <div class="text-center leading-tight z-10">
-            <span class="text-[10px] font-mono-tech text-cyan-400 block">+12%</span>
-            <span id="pitchValA" class="text-[11px] font-mono-tech text-slate-300 font-bold">0.0%</span>
-          </div>
-        </div>
-      </div>
+          <input id="volA" type="range" min="0" max="1" step="0.01" value="1" class="w-full accent-cyan-400" />
 
-      <!-- Controls A -->
-      <div class="grid grid-cols-3 gap-1.5 shrink-0">
-        <button id="playA" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-2 rounded-xl text-xs transition active:scale-95">PLAY</button>
-        <button id="cueA" class="bg-amber-600 hover:bg-amber-500 text-white font-bold py-2 rounded-xl text-xs transition active:scale-95">CUE</button>
-        <button id="resetPitchA" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold py-2 rounded-xl text-xs transition active:scale-95">0%</button>
-      </div>
-    </section>
-
-    <!-- CENTER MIXER -->
-    <section class="deck-panel landscape:col-span-2 lg:col-span-2 bg-[#10141c] border border-slate-800 rounded-2xl p-2.5 flex flex-col items-center justify-between gap-2 min-h-0">
-      <div class="w-full flex flex-col gap-2">
-        <div class="text-[10px] uppercase tracking-widest text-slate-500 font-bold text-center">Mixer</div>
-
-        <!-- Trim knoppen -->
-        <div class="grid grid-cols-2 gap-2 text-center">
-          <div>
-            <label for="trimA" class="text-[9px] font-bold text-cyan-400 uppercase block">Trim A</label>
-            <input id="trimA" type="range" min="0" max="1.5" step="0.05" value="1" class="trim-slider" aria-label="Trim volume Deck A">
+          <div class="flex items-center justify-between text-[10px] sm:text-[11px] font-mono-tech text-gray-400">
+            <span>VOL B</span><span id="volValB">100%</span>
           </div>
-          <div>
-            <label for="trimB" class="text-[9px] font-bold text-rose-400 uppercase block">Trim B</label>
-            <input id="trimB" type="range" min="0" max="1.5" step="0.05" value="1" class="trim-slider" aria-label="Trim volume Deck B">
-          </div>
+          <input id="volB" type="range" min="0" max="1" step="0.01" value="1" class="w-full accent-fuchsia-400" />
         </div>
 
-        <!-- Realtime LED VU Meters -->
-        <div class="flex items-center justify-center gap-3 my-0.5">
-          <div class="flex flex-col items-center gap-1">
-            <div id="vuA" class="vu-meter"></div>
-            <span class="text-[9px] font-bold text-cyan-400">A</span>
+        <div>
+          <div class="flex justify-between text-[9px] sm:text-[10px] font-bold text-gray-400 mb-2">
+            <span class="text-cyan-300">A</span>
+            <span>CF</span>
+            <span class="text-fuchsia-300">B</span>
           </div>
-          <div class="flex flex-col items-center gap-1">
-            <div id="vuB" class="vu-meter"></div>
-            <span class="text-[9px] font-bold text-rose-400">B</span>
-          </div>
+          <input id="crossfader" type="range" min="0" max="1" step="0.01" value="0.5" class="crossfader" />
         </div>
+      </section>
 
-        <!-- Crossfader -->
-        <div class="w-full text-center">
-          <div class="flex justify-between text-[10px] text-slate-400 px-1">
-            <span class="text-cyan-400 font-bold">A</span>
-            <span class="hidden lg:inline">Crossfader</span>
-            <span class="text-rose-400 font-bold">B</span>
-          </div>
-          <input id="crossfader" type="range" min="0" max="100" value="50" class="crossfader w-full mt-1" aria-label="Crossfader">
-        </div>
-      </div>
-
-      <button id="checkBtn" class="w-full bg-gradient-to-r from-cyan-500 via-indigo-500 to-rose-500 hover:opacity-95 text-white font-extrabold py-2.5 px-2 rounded-xl shadow-lg text-xs tracking-wide transition active:scale-95">
-        CHECK MATCH
-      </button>
-    </section>
-
-    <!-- DECK B -->
-    <section class="deck-panel landscape:col-span-5 lg:col-span-5 bg-[#10141c] border border-slate-800 rounded-2xl p-3 flex flex-col justify-between gap-2 min-h-0">
-      <div class="flex items-start justify-between gap-2">
-        <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
-            <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30">DECK B</span>
-            <span id="genreB" class="text-[10px] text-slate-400 uppercase font-semibold truncate">-</span>
-          </div>
-          <h2 id="titleB" class="text-xs sm:text-sm font-bold truncate mt-0.5">Laden...</h2>
-          <p id="artistB" class="text-[10px] text-slate-400 truncate">-</p>
-        </div>
-        <div class="text-right shrink-0">
-          <div class="text-[9px] text-slate-500 uppercase">BPM</div>
-          <div id="bpmB" class="text-xs sm:text-sm font-mono-tech font-bold text-rose-400">???</div>
-        </div>
-      </div>
-
-      <!-- Vinyl + Pitch -->
-      <div class="flex-1 flex items-center justify-around gap-2 min-h-0">
-        <div class="flex flex-col items-center gap-1">
-          <div id="vinylB" class="vinyl-disc w-28 h-28 sm:w-44 sm:h-44 rounded-full flex items-center justify-center relative">
-            <div id="labelB" class="vinyl-label w-11 h-11 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-rose-500 to-purple-700 flex items-center justify-center border-2 border-slate-900 bg-cover bg-center overflow-hidden">
-              <div class="w-2.5 h-2.5 rounded-full bg-[#070a0f] shrink-0"></div>
+      <!-- DECK B -->
+      <section class="sm:col-span-5 bg-[#12161d] border border-white/10 rounded-2xl p-3 sm:p-4 lg:p-5 flex flex-col gap-3 sm:gap-4 shadow-xl">
+        <div class="flex items-start justify-between gap-2 sm:gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/30">DECK B</span>
+              <span id="sectionB" class="text-[11px] font-mono-tech text-gray-400">INTRO</span>
             </div>
+            <h2 id="titleB" class="text-sm sm:text-base font-bold text-white truncate mt-1">Laden...</h2>
+            <p id="artistB" class="text-xs text-gray-400 truncate">—</p>
           </div>
-          <span id="sectionB" class="text-[9px] font-mono-tech uppercase tracking-wider text-rose-400/80">INTRO</span>
-        </div>
-
-        <!-- Verticale Pitch Fader B -->
-        <div class="pitch-wrapper flex flex-col items-center justify-between h-52 py-1 shrink-0">
-          <span class="text-[10px] font-mono-tech text-rose-400 leading-none z-10">-12%</span>
-          <div class="pitch-track-box relative h-36 w-12 flex items-center justify-center">
-            <input id="pitchB" type="range" min="-12" max="12" step="0.1" value="0" class="pitch-slider" aria-label="Tempo slider Deck B">
-          </div>
-          <div class="text-center leading-tight z-10">
-            <span class="text-[10px] font-mono-tech text-rose-400 block">+12%</span>
-            <span id="pitchValB" class="text-[11px] font-mono-tech text-slate-300 font-bold">0.0%</span>
+          <div class="text-right shrink-0">
+            <div class="text-[10px] text-gray-500 uppercase">BPM</div>
+            <div id="bpmB" class="font-mono-tech text-base sm:text-lg font-bold text-fuchsia-300">???</div>
           </div>
         </div>
-      </div>
 
-      <!-- Controls B -->
-      <div class="grid grid-cols-3 gap-1.5 shrink-0">
-        <button id="playB" class="bg-rose-600 hover:bg-rose-500 text-white font-bold py-2 rounded-xl text-xs transition active:scale-95">PLAY</button>
-        <button id="cueB" class="bg-amber-600 hover:bg-amber-500 text-white font-bold py-2 rounded-xl text-xs transition active:scale-95">CUE</button>
-        <button id="resetPitchB" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold py-2 rounded-xl text-xs transition active:scale-95">0%</button>
-      </div>
-    </section>
+        <div class="flex items-center justify-between gap-2 sm:gap-4">
+          <!-- Turntable B -->
+          <div class="relative w-36 h-36 sm:w-40 sm:h-40 md:w-48 md:h-48 lg:w-56 lg:h-56 mx-auto shrink-0">
+            <div id="vinylB" class="vinyl-disc w-full h-full rounded-full relative flex items-center justify-center">
+              <div class="vinyl-sheen absolute inset-0 rounded-full pointer-events-none"></div>
+              <div id="labelB" class="w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-full bg-gradient-to-br from-fuchsia-500 to-purple-700 flex items-center justify-center overflow-hidden border-2 border-black/60 shadow-inner relative z-10">
+                <span class="text-[9px] lg:text-[10px] font-bold text-white/90 tracking-wider">SIDE B</span>
+              </div>
+              <div class="w-3 h-3 rounded-full bg-[#0b0d10] border border-gray-600 absolute z-20"></div>
+            </div>
+            <!-- Tonearm B -->
+            <svg id="armB" class="tonearm resting absolute -top-2 -right-3 w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 pointer-events-none" viewBox="0 0 100 100">
+              <circle cx="24" cy="24" r="11" fill="#374151" stroke="#6b7280" stroke-width="2"/>
+              <line x1="24" y1="24" x2="24" y2="80" stroke="#9ca3af" stroke-width="4" stroke-linecap="round"/>
+              <rect x="18" y="76" width="12" height="16" rx="2" fill="#1f2937" stroke="#9ca3af" stroke-width="1"/>
+            </svg>
+          </div>
+
+          <!-- Pitch B -->
+          <div class="flex flex-col items-center gap-1 shrink-0">
+            <span class="text-[10px] font-mono-tech text-gray-400">+12%</span>
+            <div class="pitch-slider-container">
+              <input id="pitchB" type="range" min="-12" max="12" step="0.1" value="0" class="pitch-slider" />
+            </div>
+            <span class="text-[10px] font-mono-tech text-gray-400">-12%</span>
+            <span id="pitchValB" class="font-mono-tech text-xs text-fuchsia-300 mt-1">0.0%</span>
+            <button id="resetPitchB" class="text-[10px] px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-gray-300">0%</button>
+          </div>
+        </div>
+
+        <!-- Transport B -->
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <button id="playB" class="px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-black font-bold text-xs sm:text-sm transition">
+              PLAY
+            </button>
+            <button id="cueB" class="px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold text-xs sm:text-sm transition">
+              CUE
+            </button>
+          </div>
+          <div class="flex items-center gap-1 sm:gap-1.5">
+            <button id="nudgeBackB" class="px-2 sm:px-2.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-mono-tech">◄</button>
+            <button id="nudgeFwdB" class="px-2 sm:px-2.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-mono-tech">►</button>
+          </div>
+        </div>
+      </section>
+    </div>
   </main>
 
-  <!-- Resultaat Modal -->
-  <div id="resultModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-    <div class="bg-[#111827] border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl">
-      <div class="text-center">
-        <div id="resultBadge" class="inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase mb-2 bg-emerald-500/20 text-emerald-400">Resultaat</div>
-        <div id="resultScore" class="text-5xl font-extrabold font-mono-tech text-white">0%</div>
-        <p id="resultMessage" class="text-xs text-slate-300 mt-1">-</p>
-      </div>
-      <div class="grid grid-cols-2 gap-3 mt-4 text-xs font-mono-tech">
-        <div class="bg-slate-900/90 border border-cyan-500/30 rounded-xl p-3">
-          <div class="text-cyan-400 font-bold mb-1">DECK A</div>
-          <div class="flex justify-between"><span class="text-slate-400">Orig:</span><span id="resOrigA">-</span></div>
-          <div class="flex justify-between"><span class="text-slate-400">Jouw:</span><span id="resUserA">-</span></div>
-        </div>
-        <div class="bg-slate-900/90 border border-rose-500/30 rounded-xl p-3">
-          <div class="text-rose-400 font-bold mb-1">DECK B</div>
-          <div class="flex justify-between"><span class="text-slate-400">Orig:</span><span id="resOrigB">-</span></div>
-          <div class="flex justify-between"><span class="text-slate-400">Jouw:</span><span id="resUserB">-</span></div>
-        </div>
-      </div>
-      <div class="text-center text-xs font-mono-tech text-slate-300 mt-3">
-        Verschil: <span id="resDiff" class="font-bold text-white">-</span> BPM
-      </div>
-      <div class="grid grid-cols-2 gap-2 mt-4">
-        <button id="closeModalBtn" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2.5 rounded-xl text-xs">Sluiten</button>
-        <button id="nextRoundBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-xs">Volgende ronde</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Spotify Connect Modal -->
-  <div id="spotifyModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-    <div class="bg-[#111827] border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+  <!-- Spotify Modal -->
+  <div id="spotifyModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-[#141820] border border-white/15 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-[#1DB954]"></span>
-          Spotify Connect (PKCE)
+        <h3 class="text-lg font-bold text-white flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-[#1DB954] inline-block"></span>
+          Spotify Connect
         </h3>
-        <button id="closeSpotifyModal" class="text-slate-400 hover:text-white text-sm font-bold px-2">✕</button>
+        <button id="closeSpotifyModal" class="text-gray-400 hover:text-white text-xl leading-none">&times;</button>
       </div>
 
+      <div id="spotifyProtocolWarning" class="hidden text-xs bg-amber-500/15 border border-amber-500/30 text-amber-200 rounded-lg p-3">
+        Je opent dit bestand lokaal via <code class="font-mono-tech">file://</code> of <code class="font-mono-tech">content://</code>.
+        Spotify accepteert alleen een echte <code class="font-mono-tech">https://</code> URL (zoals GitHub Pages).
+      </div>
+
+      <div id="spotifyStatus" class="text-xs text-gray-300 bg-white/5 border border-white/10 rounded-lg p-2.5 hidden"></div>
+
+      <!-- Logged Out View -->
       <div id="spotifyLoginView" class="space-y-3">
-        <p class="text-[11px] text-slate-300 leading-relaxed">
-          Vul je <strong>Spotify Client ID</strong> in (uit het Spotify Developer Dashboard) en stel deze pagina-URL in als <em>Redirect URI</em>:
-        </p>
-        <div class="flex items-center gap-2">
-          <input id="redirectUriDisplay" type="text" readonly class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[10px] font-mono-tech text-slate-300 select-all focus:outline-none focus:border-[#1DB954]" style="-webkit-user-select: text; user-select: text;" />
-          <button id="copyRedirectUriBtn" type="button" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-[10px] px-3 py-1.5 rounded-lg transition active:scale-95 shrink-0">
-            Kopieer
-          </button>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">Redirect URI (kopieer naar Spotify Dashboard)</label>
+          <div class="flex gap-2">
+            <input id="spotifyRedirectInput" type="text" readonly class="flex-1 bg-[#0b0d10] border border-white/10 rounded-lg px-2.5 py-2 text-xs font-mono-tech text-gray-200 select-all" />
+            <button id="copyRedirectBtn" class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white">Kopieer</button>
+          </div>
         </div>
-        <input id="spotifyClientId" type="text" placeholder="Spotify Client ID..." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-[#1DB954]" />
-        <button id="spotifyLoginBtn" class="w-full bg-[#1DB954] hover:bg-[#1ed760] text-black font-extrabold py-2.5 rounded-xl text-xs transition active:scale-95">
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">Spotify Client ID</label>
+          <input id="spotifyClientIdInput" type="text" placeholder="Plak hier je Client ID..." class="w-full bg-[#0b0d10] border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#1DB954]" />
+        </div>
+        <button id="spotifyConnectBtn" class="w-full py-2.5 rounded-xl bg-[#1DB954] hover:bg-[#1ed760] text-black font-bold text-sm transition">
           Inloggen met Spotify
         </button>
       </div>
 
+      <!-- Logged In View -->
       <div id="spotifyConnectedView" class="hidden space-y-3">
-        <p class="text-xs text-emerald-400 font-semibold">✓ Verbonden met Spotify</p>
-        <div class="space-y-1">
-          <label for="spotifyPlaylistSelect" class="text-[11px] text-slate-400 block">Kies een afspeellijst:</label>
-          <select id="spotifyPlaylistSelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-[#1DB954]"></select>
+        <div class="flex items-center justify-between bg-[#1DB954]/10 border border-[#1DB954]/30 rounded-lg px-3 py-2">
+          <span class="text-xs font-semibold text-[#1DB954]">✓ Verbonden met Spotify</span>
+          <button id="spotifyLogoutBtn" class="text-xs text-gray-300 hover:text-white underline">Uitloggen</button>
         </div>
-        <button id="loadSpotifyTracksBtn" class="w-full bg-[#1DB954] hover:bg-[#1ed760] text-black font-extrabold py-2.5 rounded-xl text-xs transition active:scale-95">
-          Laad 2 willekeurige nummers
-        </button>
-        <button id="spotifyLogoutBtn" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold py-2 rounded-xl text-xs">
-          Uitloggen
+
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">Kies een (zelf gemaakte) afspeellijst</label>
+          <select id="spotifyPlaylistSelect" class="w-full bg-[#0b0d10] border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#1DB954]">
+            <option value="">Afspeellijsten laden...</option>
+          </select>
+        </div>
+
+        <button id="spotifyLoadTracksBtn" class="w-full py-2.5 rounded-xl bg-[#1DB954] hover:bg-[#1ed760] text-black font-bold text-sm transition">
+          Laad 2 nummers op Deck A &amp; B
         </button>
       </div>
-
-      <p id="spotifyStatus" class="text-[11px] text-amber-400 hidden"></p>
     </div>
   </div>
 
+  <footer class="text-center text-[11px] text-gray-500 py-3 border-t border-white/5">
+    Tip: Gebruik een zelf gemaakte Spotify-afspeellijst voor albumhoezen op de vinylplaten.
+  </footer>
+
   <script>
-    // Muziektheorie helper: bouwt alle akkoorden, basnoten en lead-noten vanuit 1 vaste key
-    const NOTE_MIDI = {
-      C: 60, 'C#': 61, Db: 61, D: 62, 'D#': 63, Eb: 63, E: 64, F: 65,
-      'F#': 66, Gb: 66, G: 67, 'G#': 68, Ab: 68, A: 69, 'A#': 70, Bb: 70, B: 71
+    // =========================================================================
+    // AUDIO ENGINE (Web Audio API)
+    // =========================================================================
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    const GENRE_RANGES = {
+      house: [118, 128],
+      techno: [128, 138],
+      disco: [112, 124],
+      hiphop: [86, 98],
+      dnb: [168, 176]
     };
+
+    const TRACK_NAMES = {
+      house: ['Midnight Terrace', 'Velvet Groove', 'Sunset Warehouse', 'Deep Horizon', 'Neon Loft', 'Warm Pulse', 'Ibiza Tape', 'Electric Avenue'],
+      techno: ['Concrete Tunnel', 'Iron Pulse', 'Strobe Ritual', 'Acid Sector', 'Dark Matter', 'Subterranean', 'Voltage 909', 'Night Shift'],
+      disco: ['Mirrorball Fever', 'Roller Boogie', 'Funky Boulevard', 'Starlight Bass', 'Gold Rush', 'Boogie Nights', 'Soul Express', 'Disco Inferno'],
+      hiphop: ['Boom Bap Tape', 'Corner Store', 'Vinyl Dust', 'Midnight Metro', 'Concrete Poetry', 'Breakbeat 94', 'Roof Top Jam', 'Cassette Gold'],
+      dnb: ['Liquid Dawn', 'Jungle Express', 'Breakneck Rush', 'Hyper Bass', 'Sub Focus', 'Rolling Thunder', 'Neon Drift', 'Velocity']
+    };
+
+    const ARTISTS = ['DJ Nova', 'Klangwerk', 'Milo & Co', 'Studio 54', 'Echo System', 'Subfreq', 'Vinyl Soul', 'Analog Kid'];
+
+    const SYNTH_TYPES = ['pluck', 'bell', 'acid', 'brass', 'organ'];
+    const PAD_TYPES = ['sawtooth', 'triangle', 'square'];
+    const INTRO_STYLES = ['drums', 'pad', 'bass', 'pluck', 'full'];
+
+    function randomFrom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
     function midiToFreq(m) {
       return 440 * Math.pow(2, (m - 69) / 12);
     }
-    const SCALE_INTERVALS = {
-      minor: [0, 2, 3, 5, 7, 8, 10],
-      major: [0, 2, 4, 5, 7, 9, 11]
-    };
-    const PROGRESSIONS = {
-      minor: [
-        [0, 5, 2, 6], // i - VI - III - VII
-        [0, 3, 5, 4], // i - iv - VI - v
-        [0, 6, 5, 4], // i - VII - VI - v
-        [0, 5, 3, 6]  // i - VI - iv - VII
-      ],
-      major: [
-        [0, 4, 5, 3], // I - V - vi - IV
-        [0, 5, 3, 4], // I - vi - IV - V
-        [5, 3, 0, 4], // vi - IV - I - V
-        [0, 3, 4, 3]  // I - IV - V - IV
-      ]
-    };
 
-    const TRACK_SEEDS = [
-      // HOUSE (8 tracks)
-      { title: "Sunset Terrace", artist: "Deep Horizon", genre: "house", bpm: 122, key: "A", mode: "minor", wave: "sawtooth", kickFreq: 138, cutoff: 700, prog: 0, pat: 0 },
-      { title: "Velvet Groove", artist: "Soul District", genre: "house", bpm: 126, key: "C", mode: "minor", wave: "triangle", kickFreq: 148, cutoff: 820, prog: 1, pat: 1 },
-      { title: "Ibiza Dawn", artist: "Solstice", genre: "house", bpm: 120, key: "F", mode: "major", wave: "sawtooth", kickFreq: 142, cutoff: 880, prog: 0, pat: 2 },
-      { title: "Rooftop Echo", artist: "Marquez", genre: "house", bpm: 124, key: "D", mode: "minor", wave: "triangle", kickFreq: 136, cutoff: 760, prog: 2, pat: 0 },
-      { title: "Ocean Breeze", artist: "Coastline", genre: "house", bpm: 118, key: "G", mode: "major", wave: "sawtooth", kickFreq: 145, cutoff: 900, prog: 1, pat: 1 },
-      { title: "Late Night Taxi", artist: "Nocturne", genre: "house", bpm: 125, key: "E", mode: "minor", wave: "sawtooth", kickFreq: 134, cutoff: 650, prog: 3, pat: 2 },
-      { title: "Club Paradise", artist: "Rhythm Lab", genre: "house", bpm: 128, key: "Bb", mode: "minor", wave: "square", kickFreq: 150, cutoff: 740, prog: 0, pat: 1 },
-      { title: "Golden Hour", artist: "Palm Vibe", genre: "house", bpm: 121, key: "Eb", mode: "major", wave: "triangle", kickFreq: 140, cutoff: 840, prog: 2, pat: 0 },
-      // TECHNO (8 tracks)
-      { title: "Warehouse 04", artist: "Klangwerk", genre: "techno", bpm: 132, key: "G", mode: "minor", wave: "sawtooth", kickFreq: 128, cutoff: 540, prog: 2, pat: 0 },
-      { title: "Acid Tunnel", artist: "Monolith", genre: "techno", bpm: 136, key: "F", mode: "minor", wave: "square", kickFreq: 160, cutoff: 620, prog: 1, pat: 1 },
-      { title: "Berlin Steel", artist: "Werkstatt", genre: "techno", bpm: 130, key: "C", mode: "minor", wave: "sawtooth", kickFreq: 124, cutoff: 500, prog: 0, pat: 2 },
-      { title: "Subway Pulse", artist: "Vektor", genre: "techno", bpm: 134, key: "D", mode: "minor", wave: "square", kickFreq: 138, cutoff: 580, prog: 3, pat: 0 },
-      { title: "Dark Matter", artist: "Obsidian", genre: "techno", bpm: 138, key: "A", mode: "minor", wave: "sawtooth", kickFreq: 146, cutoff: 640, prog: 1, pat: 2 },
-      { title: "Concrete Rave", artist: "Brutalist", genre: "techno", bpm: 131, key: "E", mode: "minor", wave: "square", kickFreq: 130, cutoff: 520, prog: 2, pat: 1 },
-      { title: "Voltage 909", artist: "Oscillator", genre: "techno", bpm: 135, key: "B", mode: "minor", wave: "sawtooth", kickFreq: 152, cutoff: 600, prog: 0, pat: 0 },
-      { title: "Afterhours", artist: "Strobe", genre: "techno", bpm: 129, key: "F#", mode: "minor", wave: "triangle", kickFreq: 126, cutoff: 560, prog: 3, pat: 1 },
-      // DISCO / FUNK (8 tracks)
-      { title: "Mirrorball Fever", artist: "Studio 78", genre: "disco", bpm: 118, key: "D", mode: "major", wave: "triangle", kickFreq: 152, cutoff: 950, prog: 1, pat: 0 },
-      { title: "Boogie Nights", artist: "Funky Express", genre: "disco", bpm: 114, key: "B", mode: "minor", wave: "sawtooth", kickFreq: 144, cutoff: 880, prog: 0, pat: 1 },
-      { title: "Roller Skate", artist: "Neon Groove", genre: "disco", bpm: 120, key: "G", mode: "major", wave: "triangle", kickFreq: 148, cutoff: 920, prog: 0, pat: 2 },
-      { title: "Starlight Disco", artist: "Velvet Band", genre: "disco", bpm: 116, key: "A", mode: "major", wave: "sawtooth", kickFreq: 142, cutoff: 860, prog: 2, pat: 0 },
-      { title: "Funk Avenue", artist: "Bassline 79", genre: "disco", bpm: 112, key: "E", mode: "minor", wave: "triangle", kickFreq: 140, cutoff: 890, prog: 1, pat: 1 },
-      { title: "Champagne Jam", artist: "Superfly", genre: "disco", bpm: 122, key: "C", mode: "major", wave: "sawtooth", kickFreq: 150, cutoff: 960, prog: 3, pat: 2 },
-      { title: "Glitter Floor", artist: "Disco Diva", genre: "disco", bpm: 119, key: "F", mode: "major", wave: "triangle", kickFreq: 146, cutoff: 910, prog: 1, pat: 0 },
-      { title: "Midnight Funk", artist: "Vinyl Soul", genre: "disco", bpm: 115, key: "Bb", mode: "major", wave: "sawtooth", kickFreq: 143, cutoff: 870, prog: 0, pat: 1 },
-      // HIP-HOP (8 tracks)
-      { title: "Concrete Echo", artist: "Beatwright", genre: "hiphop", bpm: 92, key: "F#", mode: "minor", wave: "triangle", kickFreq: 118, cutoff: 520, prog: 0, pat: 0 },
-      { title: "Golden Era", artist: "LP Collective", genre: "hiphop", bpm: 88, key: "Ab", mode: "minor", wave: "sine", kickFreq: 112, cutoff: 490, prog: 2, pat: 1 },
-      { title: "Boom Bap City", artist: "Crate Digger", genre: "hiphop", bpm: 94, key: "C", mode: "minor", wave: "triangle", kickFreq: 122, cutoff: 540, prog: 1, pat: 2 },
-      { title: "Vinyl Dust", artist: "90s Tape", genre: "hiphop", bpm: 86, key: "D", mode: "minor", wave: "sine", kickFreq: 110, cutoff: 470, prog: 3, pat: 0 },
-      { title: "Streetlights", artist: "Night Owl", genre: "hiphop", bpm: 96, key: "G", mode: "minor", wave: "triangle", kickFreq: 120, cutoff: 560, prog: 0, pat: 1 },
-      { title: "Brooklyn Vibe", artist: "MPC King", genre: "hiphop", bpm: 90, key: "E", mode: "minor", wave: "sawtooth", kickFreq: 116, cutoff: 510, prog: 1, pat: 2 },
-      { title: "Head Nod", artist: "Subway Beat", genre: "hiphop", bpm: 98, key: "A", mode: "minor", wave: "triangle", kickFreq: 124, cutoff: 550, prog: 2, pat: 0 },
-      { title: "Slow Motion", artist: "Low End", genre: "hiphop", bpm: 84, key: "Eb", mode: "minor", wave: "sine", kickFreq: 108, cutoff: 460, prog: 3, pat: 1 },
-      // DRUM & BASS (8 tracks)
-      { title: "Neon Jungle", artist: "Subshift", genre: "dnb", bpm: 174, key: "E", mode: "minor", wave: "sawtooth", kickFreq: 170, cutoff: 760, prog: 0, pat: 0 },
-      { title: "Liquid Horizon", artist: "Breakline", genre: "dnb", bpm: 170, key: "G", mode: "minor", wave: "triangle", kickFreq: 158, cutoff: 720, prog: 3, pat: 1 },
-      { title: "Hyperdrive", artist: "Rollerz", genre: "dnb", bpm: 176, key: "F", mode: "minor", wave: "square", kickFreq: 172, cutoff: 800, prog: 1, pat: 2 },
-      { title: "Midnight Rain", artist: "Atmosphere", genre: "dnb", bpm: 168, key: "C", mode: "minor", wave: "triangle", kickFreq: 154, cutoff: 700, prog: 2, pat: 0 },
-      { title: "Bassline Runner", artist: "Amen Break", genre: "dnb", bpm: 172, key: "D", mode: "minor", wave: "sawtooth", kickFreq: 166, cutoff: 750, prog: 0, pat: 1 },
-      { title: "City Lights", artist: "Velvet DnB", genre: "dnb", bpm: 171, key: "A", mode: "minor", wave: "triangle", kickFreq: 160, cutoff: 740, prog: 3, pat: 2 },
-      { title: "Cyberstep", artist: "Neuron", genre: "dnb", bpm: 175, key: "B", mode: "minor", wave: "square", kickFreq: 168, cutoff: 780, prog: 1, pat: 0 },
-      { title: "Aurora", artist: "Skyline", genre: "dnb", bpm: 169, key: "Bb", mode: "minor", wave: "sawtooth", kickFreq: 156, cutoff: 710, prog: 2, pat: 1 }
-    ];
+    function buildKeyScale(rootMidi) {
+      const minorIntervals = [0, 2, 3, 5, 7, 8, 10];
+      return minorIntervals.map(i => rootMidi + i);
+    }
 
-    const BASS_PATTERNS = {
-      house: [[0,0,1,0,0,0,1,0,0,1,0,0,1,0,1,0], [1,0,0,1,0,0,1,0,1,0,0,1,0,1,0,0], [0,0,1,0,0,0,1,0,0,0,1,0,1,0,0,0]],
-      techno: [[0,1,1,1,0,1,1,1,0,1,1,1,0,1,1,1], [1,0,1,1,0,1,0,1,1,0,1,1,0,1,0,0], [0,0,1,0,0,1,1,0,0,0,1,0,0,1,1,0]],
-      disco: [[1,0,1,0,0,1,1,0,1,0,1,0,0,1,0,1], [1,1,0,1,0,0,1,0,1,1,0,1,0,1,0,0], [1,0,0,1,0,1,0,1,1,0,0,1,0,1,0,0]],
-      hiphop: [[1,0,0,0,0,0,1,0,0,1,0,0,0,0,1,0], [1,0,0,1,0,0,0,0,1,0,1,0,0,0,0,0], [1,0,0,0,0,0,0,0,1,0,0,1,0,0,1,0]],
-      dnb: [[1,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0], [1,0,0,0,0,0,0,1,0,0,1,0,0,0,0,0], [1,0,0,1,0,0,0,0,1,0,0,0,0,0,1,0]]
-    };
+    function generateProceduralTrack(genre, index) {
+      const [minBpm, maxBpm] = GENRE_RANGES[genre] || [120, 126];
+      const baseBpm = Math.round(minBpm + Math.random() * (maxBpm - minBpm));
+      const rootMidi = 45 + (index * 3) % 12; // A2..G#3
+      const scale = buildKeyScale(rootMidi);
+      const synthType = SYNTH_TYPES[index % SYNTH_TYPES.length];
+      const padType = PAD_TYPES[index % PAD_TYPES.length];
+      const introStyle = INTRO_STYLES[index % INTRO_STYLES.length];
+      const leadOctave = index % 2 === 0 ? 12 : 24;
 
-    const LEAD_PATTERNS = {
-      house: [[1,0,0,1,0,0,1,0,0,0,1,0,1,0,0,1], [0,0,1,0,1,0,0,1,0,0,1,0,0,1,0,0], [1,0,0,0,0,0,1,0,0,1,0,0,1,0,0,0]],
-      techno: [[1,0,1,0,0,1,0,0,1,0,1,0,0,1,0,1], [0,1,0,1,1,0,0,1,0,1,0,1,1,0,1,0], [1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0]],
-      disco: [[0,0,1,0,1,0,0,0,0,0,1,0,0,1,1,0], [1,0,0,1,0,1,0,0,1,0,1,0,0,1,0,0], [0,0,1,0,0,1,0,1,0,0,1,0,0,1,0,0]],
-      hiphop: [[1,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0], [0,0,1,0,0,0,0,1,0,0,1,0,0,0,1,0], [1,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0]],
-      dnb: [[0,0,1,0,1,0,0,0,0,1,0,0,1,0,0,0], [1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,0], [0,0,1,0,0,0,1,0,0,0,1,0,1,0,0,0]]
-    };
+      // Unieke drum-patronen (16 stappen)
+      let kick = [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0];
+      let snare = [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0];
+      let hat = [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0];
 
-    // Unieke drum-patronen per genre voor veel meer ritmische variatie
-    const KICK_PATTERNS = {
-      house: [
-        [1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0],
-        [1,0,0,0,1,0,0,0,1,0,0,1,1,0,0,0],
-        [1,0,0,0,1,0,0,0,0,0,1,0,1,0,0,0],
-        [1,0,0,1,0,0,1,0,1,0,0,0,1,0,0,0]
-      ],
-      techno: [
-        [1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0],
-        [1,0,0,0,1,0,0,0,1,0,0,0,1,0,1,0],
-        [1,0,0,0,1,0,1,0,1,0,0,0,1,0,0,0],
-        [1,0,1,0,1,0,0,0,1,0,0,0,1,0,0,0]
-      ],
-      disco: [
-        [1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0],
-        [1,0,0,0,1,0,0,1,1,0,0,0,1,0,1,0],
-        [1,0,0,0,0,0,1,0,1,0,0,0,1,0,0,0],
-        [1,0,0,0,1,0,0,0,1,0,1,0,1,0,0,0]
-      ],
-      hiphop: [
-        [1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0],
-        [1,0,0,0,0,0,0,1,0,0,1,0,0,0,0,0],
-        [1,0,1,0,0,0,0,0,1,0,0,0,0,0,1,0],
-        [1,0,0,0,0,0,1,0,0,0,1,0,0,1,0,0]
-      ],
-      dnb: [
-        [1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0],
-        [1,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0],
-        [1,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0],
-        [1,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0]
-      ]
-    };
+      if (genre === 'hiphop') {
+        kick = index % 2 === 0 ? [1,0,0,0, 0,0,1,0, 1,0,0,1, 0,0,0,0] : [1,0,0,1, 0,0,0,0, 1,0,1,0, 0,0,0,0];
+        snare = [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1];
+        hat = [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,1,1,0];
+      } else if (genre === 'dnb') {
+        kick = [1,0,0,0, 0,0,0,0, 0,0,1,0, 0,0,0,0];
+        snare = [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1];
+        hat = [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1];
+      } else if (index % 3 === 1) {
+        kick = [1,0,0,0, 1,0,0,0, 1,0,0,1, 1,0,0,0];
+        hat = [0,1,1,0, 0,1,1,0, 0,1,1,0, 0,1,1,1];
+      }
 
-    const HAT_PATTERNS = [
-      [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0], // Off-beat 8e
-      [1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0], // Strakke 8e
-      [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1], // Rollende 16e
-      [0,1,1,0,0,1,1,0,0,1,1,0,0,1,1,0], // Syncopische groove
-      [1,0,1,1,1,0,1,0,1,0,1,1,1,0,1,0]  // Triplet-achtige feel
-    ];
-
-    const CLAP_PATTERNS = [
-      [0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0], // Klassiek op 2 en 4
-      [0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,1], // Met ghost-clap aan het eind
-      [0,0,0,0,1,0,0,1,0,0,0,0,1,0,0,0], // Syncopisch accent
-      [0,0,0,0,1,0,0,0,0,0,1,0,1,0,0,0]  // Dubbele drive
-    ];
-
-    const INTRO_STYLES = ['drums', 'pad', 'bass', 'pluck', 'full'];
-    const SYNTH_TYPES = ['pluck', 'bell', 'acid', 'brass', 'organ'];
-    const PAD_TYPES = ['sawtooth', 'triangle', 'square'];
-
-    const TRACKS = TRACK_SEEDS.map((s, idx) => {
-      const rootMidi = NOTE_MIDI[s.key];
-      const scale = SCALE_INTERVALS[s.mode];
-      const prog = PROGRESSIONS[s.mode][s.prog % PROGRESSIONS[s.mode].length];
-      // Bouw diatonische drieklanken in exact dezelfde toonsoort
-      const chords = prog.map(deg => {
-        const d1 = scale[deg % 7];
-        const d2 = scale[(deg + 2) % 7] + (deg + 2 >= 7 ? 12 : 0);
-        const d3 = scale[(deg + 4) % 7] + (deg + 4 >= 7 ? 12 : 0);
-        return [midiToFreq(rootMidi - 12 + d1), midiToFreq(rootMidi - 12 + d2), midiToFreq(rootMidi - 12 + d3)];
+      const bassPattern = Array.from({ length: 16 }, (_, s) => {
+        if (s % 4 === 0 || (index % 2 === 0 && s % 4 === 2)) return scale[Math.floor(Math.random() * 4)];
+        return null;
       });
-      const bassRoots = prog.map(deg => midiToFreq(rootMidi - 24 + scale[deg % 7]));
-      const leadOctave = (idx % 3 === 0) ? 12 : (idx % 3 === 1 ? 0 : -12);
-      const leadScale = [0, 2, 4, 5, 7].map(i => midiToFreq(rootMidi + leadOctave + scale[i % 7] + (i >= 7 ? 12 : 0)));
-      const kickPat = KICK_PATTERNS[s.genre][idx % KICK_PATTERNS[s.genre].length];
-      const hatPat = HAT_PATTERNS[(idx + s.pat) % HAT_PATTERNS.length];
-      const openHatPat = (idx % 2 === 0)
-        ? [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0]
-        : [0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0];
-      const clapPat = CLAP_PATTERNS[(idx + s.prog) % CLAP_PATTERNS.length];
-      const introStyle = INTRO_STYLES[(idx * 3 + s.pat) % INTRO_STYLES.length];
-      const synthType = SYNTH_TYPES[(idx + s.prog) % SYNTH_TYPES.length];
-      const padType = PAD_TYPES[(idx + s.pat) % PAD_TYPES.length];
-      const padCutoff = 380 + (idx % 4) * 220;
-      const bassQ = 1.5 + (idx % 4) * 2.2;
-      const kickDecay = 0.14 + (idx % 4) * 0.05;
-      const hatFreq = 5800 + (idx % 5) * 900;
-      const snareFreq = 1400 + (idx % 4) * 320;
+
+      const leadPattern = Array.from({ length: 16 }, (_, s) => {
+        if (Math.random() < 0.35) return scale[Math.floor(Math.random() * scale.length)] + leadOctave;
+        return null;
+      });
+
       return {
-        id: idx + 1,
-        title: s.title,
-        artist: s.artist,
-        genre: s.genre,
-        bpm: s.bpm,
-        key: s.key + (s.mode === 'minor' ? 'm' : ''),
-        wave: s.wave,
+        title: TRACK_NAMES[genre][index % TRACK_NAMES[genre].length],
+        artist: randomFrom(ARTISTS),
+        genre,
+        baseBpm,
+        rootMidi,
+        scale,
         synthType,
         padType,
-        padCutoff,
-        bassQ,
-        kickFreq: s.kickFreq,
-        kickDecay,
-        hatFreq,
-        snareFreq,
-        filterCutoff: s.cutoff,
-        chords,
-        bassRoots,
-        kickPat,
-        hatPat,
-        bassPat: BASS_PATTERNS[s.genre][s.pat % 3],
-        leadPat: LEAD_PATTERNS[s.genre][s.pat % 3],
-        leadScale,
-        openHatPat,
-        clapPat,
-        introStyle
+        introStyle,
+        kick,
+        snare,
+        hat,
+        bassPattern,
+        leadPattern,
+        coverUrl: null,
+        isSpotify: false
       };
-    });
-
-    let audioCtx = null;
-    let masterBus = null;
-    let reverbNode = null;
-    let streak = 0;
-    let revealed = false;
-    let spotifyToken = localStorage.getItem('spotify_access_token') || null;
-    const decks = {
-      A: { track: null, playing: false, pitch: 0, gain: 0.707, trim: 1.0, level: 0, step: 0, bar: 0, timer: null, bus: null, delay: null, delayFeedback: null },
-      B: { track: null, playing: false, pitch: 0, gain: 0.707, trim: 1.0, level: 0, step: 0, bar: 0, timer: null, bus: null, delay: null, delayFeedback: null }
-    };
-
-    // Bouw LED VU-meters (10 LEDs per kanaal)
-    const VU_COUNT = 10;
-    ['A', 'B'].forEach(id => {
-      const container = document.getElementById('vu' + id);
-      if (!container) return;
-      container.innerHTML = '';
-      for (let i = 0; i < VU_COUNT; i++) {
-        const led = document.createElement('div');
-        led.className = 'vu-led';
-        container.appendChild(led);
-      }
-    });
-
-    function updateVuMeters() {
-      ['A', 'B'].forEach(id => {
-        const d = decks[id];
-        const container = document.getElementById('vu' + id);
-        if (!container) return;
-        const leds = container.children;
-        const active = Math.round(d.level * VU_COUNT);
-        for (let i = 0; i < VU_COUNT; i++) {
-          leds[i].className = 'vu-led';
-          if (i < active) {
-            if (i >= 8) leds[i].classList.add('on-red');
-            else if (i >= 6) leds[i].classList.add('on-amber');
-            else leds[i].classList.add('on-green');
-          }
-        }
-        d.level = Math.max(0, d.level - 0.06);
-      });
-      requestAnimationFrame(updateVuMeters);
     }
+
+    // 40 tracks (8 per genre)
+    const LIBRARY = {};
+    Object.keys(GENRE_RANGES).forEach(g => {
+      LIBRARY[g] = Array.from({ length: 8 }, (_, i) => generateProceduralTrack(g, i));
+    });
 
     function getSectionName(bar) {
       if (bar < 8) return 'INTRO';
       if (bar < 16) return 'GROOVE';
-      if (bar < 32) return 'DROP';
+      if (bar < 32) return 'DROP 1';
       if (bar < 40) return 'BREAK';
-      if (bar < 56) return 'DROP';
+      if (bar < 56) return 'DROP 2';
       return 'OUTRO';
     }
 
-    // Genereer een warme stereo-galm (impulse response) zodat tracks ruimtelijk klinken
-    function createReverbImpulse(ctx, duration = 2.0, decay = 2.4) {
-      const length = ctx.sampleRate * duration;
-      const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
-      for (let ch = 0; ch < 2; ch++) {
-        const data = impulse.getChannelData(ch);
-        for (let i = 0; i < length; i++) {
-          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
-        }
-      }
-      return impulse;
+    // =========================================================================
+    // DECK STATE
+    // =========================================================================
+    const decks = {
+      A: { playing: false, pitch: 0, vol: 1, step: 0, bar: 0, timer: null, track: null, level: 0, gainNode: null },
+      B: { playing: false, pitch: 0, vol: 1, step: 0, bar: 0, timer: null, track: null, level: 0, gainNode: null }
+    };
+    let revealed = false;
+
+    function getEffectiveBpm(deckId) {
+      const d = decks[deckId];
+      if (!d.track) return 120;
+      return d.track.baseBpm * (1 + d.pitch / 100);
     }
 
-    function ensureAudio() {
-      if (!audioCtx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        audioCtx = new AC();
-
-        // Master compressor voor volle, Spotify-achtige loudness
-        masterBus = audioCtx.createDynamicsCompressor();
-        masterBus.threshold.value = -14;
-        masterBus.knee.value = 18;
-        masterBus.ratio.value = 4;
-        masterBus.attack.value = 0.004;
-        masterBus.release.value = 0.16;
-        masterBus.connect(audioCtx.destination);
-
-        // Gedeelde studio-reverb
-        reverbNode = audioCtx.createConvolver();
-        reverbNode.buffer = createReverbImpulse(audioCtx, 2.2, 2.8);
-        const reverbGain = audioCtx.createGain();
-        reverbGain.gain.value = 0.24;
-        reverbNode.connect(reverbGain);
-        reverbGain.connect(masterBus);
-
-        // Eigen delay-lijn per deck voor echo op synths
-        ['A', 'B'].forEach(id => {
-          const d = decks[id];
-          d.bus = audioCtx.createGain();
-          d.bus.gain.value = 1.0;
-          d.bus.connect(masterBus);
-
-          d.delay = audioCtx.createDelay(1.0);
-          d.delay.delayTime.value = 0.35;
-          d.delayFeedback = audioCtx.createGain();
-          d.delayFeedback.gain.value = 0.32;
-
-          const delayFilter = audioCtx.createBiquadFilter();
-          delayFilter.type = 'lowpass';
-          delayFilter.frequency.value = 2600;
-
-          d.delay.connect(delayFilter);
-          delayFilter.connect(d.delayFeedback);
-          d.delayFeedback.connect(d.delay);
-          delayFilter.connect(d.bus);
-        });
-      }
-      if (audioCtx.state === 'suspended') {
-        audioCtx.resume();
-      }
+    function updateDeckGain(deckId) {
+      const d = decks[deckId];
+      if (!d.gainNode || !audioCtx) return;
+      const cf = parseFloat(document.getElementById('crossfader').value);
+      const cfGain = deckId === 'A' ? Math.cos(cf * 0.5 * Math.PI) : Math.sin(cf * 0.5 * Math.PI);
+      d.gainNode.gain.setTargetAtTime(d.vol * cfGain, audioCtx.currentTime, 0.02);
     }
-    function playKick(now, freq, vol, dest, decay = 0.26) {
+
+    // Synthesizers
+    function playKick(dest, time) {
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now);
-      osc.frequency.exponentialRampToValueAtTime(42, now + Math.min(0.15, decay * 0.5));
-      gain.gain.setValueAtTime(0.95 * vol, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + decay);
+      osc.frequency.setValueAtTime(140, time);
+      osc.frequency.exponentialRampToValueAtTime(42, time + 0.14);
+      gain.gain.setValueAtTime(0.9, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.22);
       osc.connect(gain);
       gain.connect(dest);
-      osc.start(now);
-      osc.stop(now + decay + 0.01);
+      osc.start(time);
+      osc.stop(time + 0.24);
     }
 
-    function playHat(now, vol, dest, open = false, freq = 8000) {
-      const dur = open ? 0.16 : 0.04;
-      const bufSize = Math.floor(audioCtx.sampleRate * dur);
-      const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+    function playSnare(dest, time) {
+      const bufferSize = audioCtx.sampleRate * 0.12;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
       const noise = audioCtx.createBufferSource();
-      noise.buffer = buf;
-      const filter = audioCtx.createBiquadFilter();
-      filter.type = 'highpass';
-      filter.frequency.value = open ? Math.max(4800, freq - 1400) : freq;
-      const gain = audioCtx.createGain();
-      gain.gain.setValueAtTime((open ? 0.14 : 0.11) * vol, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-      noise.connect(filter);
-      filter.connect(gain);
-      gain.connect(dest);
-      noise.start(now);
-    }
+      noise.buffer = buffer;
 
-    function playClap(now, vol, dest) {
-      const dur = 0.14;
-      const bufSize = Math.floor(audioCtx.sampleRate * dur);
-      const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
-      const noise = audioCtx.createBufferSource();
-      noise.buffer = buf;
       const filter = audioCtx.createBiquadFilter();
       filter.type = 'bandpass';
       filter.frequency.value = 1800;
-      filter.Q.value = 1.1;
+
       const gain = audioCtx.createGain();
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.26 * vol, now + 0.008);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      gain.gain.setValueAtTime(0.35, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.12);
+
       noise.connect(filter);
       filter.connect(gain);
       gain.connect(dest);
-      if (reverbNode) gain.connect(reverbNode);
-      noise.start(now);
+      noise.start(time);
+      noise.stop(time + 0.13);
     }
 
-    function playSnare(now, vol, dest, snareFreq = 1600) {
-      // Body van de snare
-      const osc = audioCtx.createOscillator();
-      const oscGain = audioCtx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(210, now);
-      osc.frequency.exponentialRampToValueAtTime(95, now + 0.1);
-      oscGain.gain.setValueAtTime(0.22 * vol, now);
-      oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-      osc.connect(oscGain);
-      oscGain.connect(dest);
-      osc.start(now);
-      osc.stop(now + 0.13);
-
-      // Ruis/snaren
-      const dur = 0.14;
-      const bufSize = Math.floor(audioCtx.sampleRate * dur);
-      const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+    function playHat(dest, time) {
+      const bufferSize = audioCtx.sampleRate * 0.05;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
       const noise = audioCtx.createBufferSource();
-      noise.buffer = buf;
+      noise.buffer = buffer;
+
       const filter = audioCtx.createBiquadFilter();
       filter.type = 'highpass';
-      filter.frequency.value = snareFreq;
+      filter.frequency.value = 7000;
+
       const gain = audioCtx.createGain();
-      gain.gain.setValueAtTime(0.22 * vol, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      gain.gain.setValueAtTime(0.16, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.045);
+
       noise.connect(filter);
       filter.connect(gain);
       gain.connect(dest);
-      if (reverbNode) gain.connect(reverbNode);
-      noise.start(now);
+      noise.start(time);
+      noise.stop(time + 0.05);
     }
 
-    function playBass(now, freq, wave, cutoff, vol, dest, q = 2.4) {
-      // Layer 1: diepe sub-bas
-      const sub = audioCtx.createOscillator();
-      const subGain = audioCtx.createGain();
-      sub.type = 'sine';
-      sub.frequency.setValueAtTime(freq, now);
-      subGain.gain.setValueAtTime(0.3 * vol, now);
-      subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-      sub.connect(subGain);
-      subGain.connect(dest);
-      sub.start(now);
-      sub.stop(now + 0.25);
-
-      // Layer 2: harmonische mid-bas met filter-envelope
+    function playBass(dest, time, freq) {
       const osc = audioCtx.createOscillator();
       const filter = audioCtx.createBiquadFilter();
       const gain = audioCtx.createGain();
-      osc.type = wave;
-      osc.frequency.setValueAtTime(freq * 2, now);
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, time);
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(cutoff, now);
-      filter.frequency.exponentialRampToValueAtTime(160, now + 0.18);
-      filter.Q.value = q;
-      gain.gain.setValueAtTime(0.18 * vol, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      filter.frequency.setValueAtTime(420, time);
+      filter.frequency.exponentialRampToValueAtTime(140, time + 0.18);
+      gain.gain.setValueAtTime(0.32, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.22);
       osc.connect(filter);
       filter.connect(gain);
       gain.connect(dest);
-      osc.start(now);
-      osc.stop(now + 0.23);
+      osc.start(time);
+      osc.stop(time + 0.24);
     }
 
-    function playPluck(now, freq, wave, vol, dest, delaySend, synthType = 'pluck') {
-      if (synthType === 'bell') {
-        // FM-achtige glasheldere bel
-        const carrier = audioCtx.createOscillator();
-        const mod = audioCtx.createOscillator();
-        const modGain = audioCtx.createGain();
+    function playSynth(dest, time, freq, type) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      const filter = audioCtx.createBiquadFilter();
+
+      if (type === 'bell') osc.type = 'sine';
+      else if (type === 'acid') osc.type = 'sawtooth';
+      else if (type === 'organ') osc.type = 'square';
+      else osc.type = 'triangle';
+
+      osc.frequency.setValueAtTime(freq, time);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(type === 'acid' ? 1600 : 2200, time);
+      filter.Q.value = type === 'acid' ? 6 : 1;
+
+      gain.gain.setValueAtTime(0.14, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.2);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(dest);
+      osc.start(time);
+      osc.stop(time + 0.22);
+    }
+
+    function playPad(dest, time, scale, padType, duration) {
+      const chord = [scale[0], scale[2], scale[4]];
+      chord.forEach(m => {
+        const osc = audioCtx.createOscillator();
+        const filter = audioCtx.createBiquadFilter();
         const gain = audioCtx.createGain();
-        carrier.type = 'sine';
-        carrier.frequency.setValueAtTime(freq, now);
-        mod.type = 'sine';
-        mod.frequency.setValueAtTime(freq * 2.5, now);
-        modGain.gain.setValueAtTime(freq * 1.4, now);
-        modGain.gain.exponentialRampToValueAtTime(1, now + 0.18);
-        gain.gain.setValueAtTime(0.14 * vol, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
-        mod.connect(modGain);
-        modGain.connect(carrier.frequency);
-        carrier.connect(gain);
+        osc.type = padType;
+        osc.frequency.setValueAtTime(midiToFreq(m + 12), time);
+        filter.type = 'lowpass';
+        filter.frequency.value = 900;
+        gain.gain.setValueAtTime(0.001, time);
+        gain.gain.linearRampToValueAtTime(0.045, time + 0.15);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
+        osc.connect(filter);
+        filter.connect(gain);
         gain.connect(dest);
-        if (delaySend) gain.connect(delaySend);
-        if (reverbNode) gain.connect(reverbNode);
-        carrier.start(now);
-        mod.start(now);
-        carrier.stop(now + 0.34);
-        mod.stop(now + 0.34);
-        return;
-      }
-
-      const osc = audioCtx.createOscillator();
-      const filter = audioCtx.createBiquadFilter();
-      const gain = audioCtx.createGain();
-      filter.type = 'lowpass';
-
-      if (synthType === 'acid') {
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(freq, now);
-        filter.frequency.setValueAtTime(3400, now);
-        filter.frequency.exponentialRampToValueAtTime(260, now + 0.16);
-        filter.Q.value = 10.5;
-        gain.gain.setValueAtTime(0.13 * vol, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
-      } else if (synthType === 'brass') {
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(freq, now);
-        filter.frequency.setValueAtTime(600, now);
-        filter.frequency.linearRampToValueAtTime(2400, now + 0.06);
-        filter.frequency.exponentialRampToValueAtTime(500, now + 0.24);
-        filter.Q.value = 1.2;
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(0.13 * vol, now + 0.03);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-      } else if (synthType === 'organ') {
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, now);
-        filter.frequency.setValueAtTime(1400, now);
-        filter.Q.value = 0.8;
-        gain.gain.setValueAtTime(0.18 * vol, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-      } else {
-        // Standaard heldere pluck
-        osc.type = wave;
-        osc.frequency.setValueAtTime(freq, now);
-        filter.frequency.setValueAtTime(2800, now);
-        filter.frequency.exponentialRampToValueAtTime(420, now + 0.18);
-        filter.Q.value = 1.6;
-        gain.gain.setValueAtTime(0.13 * vol, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-      }
-
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(dest);
-      if (delaySend) gain.connect(delaySend);
-      if (reverbNode) gain.connect(reverbNode);
-      osc.start(now);
-      osc.stop(now + 0.3);
-    }
-
-    function playPad(now, chord, vol, dest, barDur = 1.6, padType = 'sawtooth', padCutoff = 480) {
-      // Warme detuned stereo-achtige akkoord-pad die exact meeloopt met 1 maat
-      const dur = Math.max(0.4, barDur * 0.96);
-      chord.forEach(f => {
-        [-5, 5].forEach(detune => {
-          const osc = audioCtx.createOscillator();
-          const filter = audioCtx.createBiquadFilter();
-          const gain = audioCtx.createGain();
-          osc.type = padType;
-          osc.frequency.setValueAtTime(f, now);
-          osc.detune.value = detune;
-          filter.type = 'lowpass';
-          filter.frequency.setValueAtTime(padCutoff, now);
-          filter.frequency.linearRampToValueAtTime(padCutoff + 420, now + dur * 0.45);
-          filter.frequency.linearRampToValueAtTime(padCutoff * 0.85, now + dur);
-          gain.gain.setValueAtTime(0.001, now);
-          gain.gain.linearRampToValueAtTime(0.028 * vol, now + dur * 0.14);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-          osc.connect(filter);
-          filter.connect(gain);
-          gain.connect(dest);
-          if (reverbNode) gain.connect(reverbNode);
-          osc.start(now);
-          osc.stop(now + dur + 0.05);
-        });
+        osc.start(time);
+        osc.stop(time + duration + 0.05);
       });
     }
 
-    function playStep(deckId) {
-      if (!audioCtx) return;
+    function scheduleStep(deckId) {
       const d = decks[deckId];
-      if (!d.track) return;
+      if (!d.playing || !d.track || !audioCtx) return;
+
       const t = d.track;
       const now = audioCtx.currentTime;
-      const vol = d.gain * d.trim;
-      const step = d.step;
-      const bar = d.bar;
-      const chordIdx = bar % 4;
-      const sec = getSectionName(bar);
-      document.getElementById('section' + deckId).textContent = sec;
+      const bar = d.bar % 64;
+      const step = d.step % 16;
+      const section = getSectionName(bar);
+      document.getElementById('section' + deckId).textContent = section;
 
-      // Sync delay & pad-lengte live op de actuele BPM (inclusief pitch)
-      const currentBpm = t.bpm * (1 + d.pitch / 100);
-      const beatSec = 60 / currentBpm;
-      const barDur = beatSec * 4;
-      if (d.delay) d.delay.delayTime.setTargetAtTime(beatSec * 0.75, now, 0.04);
+      let playK = t.kick[step] === 1;
+      let playS = t.snare[step] === 1;
+      let playH = t.hat[step] === 1;
+      let playB = t.bassPattern[step] !== null;
+      let playL = t.leadPattern[step] !== null;
 
-      if (vol > 0.01) {
-        const dest = d.bus || masterBus;
-        const isIntro = sec === 'INTRO';
-        const intro = t.introStyle;
-
-        const playKickHere = t.kickPat[step] && sec !== 'BREAK' && (!isIntro || intro === 'drums' || intro === 'full');
-        const playSnareHere = (t.genre === 'hiphop' || t.genre === 'dnb') && t.clapPat[step] && (!isIntro || intro === 'drums' || intro === 'full');
-        const playClapHere = t.clapPat[step] && !playSnareHere && ((sec === 'GROOVE' || sec === 'DROP' || sec === 'OUTRO') || (isIntro && intro === 'drums'));
-        const playHatHere = (!isIntro || intro !== 'pad') && (t.openHatPat[step] || t.hatPat[step]);
-        const playBassHere = t.bassPat[step] && (sec === 'GROOVE' || sec === 'DROP' || (isIntro && (intro === 'bass' || intro === 'full')));
-        const playLeadHere = t.leadPat[step] && (sec === 'DROP' || (sec === 'BREAK' && step % 4 === 0) || (isIntro && (intro === 'pluck' || intro === 'full')));
-        const playPadHere = step === 0 && ((isIntro && (intro === 'pad' || intro === 'pluck' || intro === 'full')) || sec === 'DROP' || sec === 'BREAK' || sec === 'OUTRO');
-
-        if (playKickHere) {
-          playKick(now, t.kickFreq, vol, dest, t.kickDecay);
-          d.level = Math.max(d.level, Math.min(1, vol));
-        }
-        if (playSnareHere) {
-          playSnare(now, vol, dest, t.snareFreq);
-          d.level = Math.max(d.level, Math.min(1, vol * 0.9));
-        }
-        if (playClapHere) {
-          playClap(now, vol, dest);
-          d.level = Math.max(d.level, Math.min(1, vol * 0.72));
-        }
-        if (playHatHere) {
-          const isOpen = !!t.openHatPat[step];
-          playHat(now, vol, dest, isOpen, t.hatFreq);
-          d.level = Math.max(d.level, Math.min(1, vol * (isOpen ? 0.5 : 0.35)));
-        }
-        if (playBassHere) {
-          playBass(now, t.bassRoots[chordIdx], t.wave, t.filterCutoff, vol, dest, t.bassQ);
-        }
-        if (playLeadHere) {
-          const note = t.leadScale[(step + chordIdx) % t.leadScale.length];
-          playPluck(now, note, t.wave, vol, dest, d.delay, t.synthType);
-        }
-        if (playPadHere) {
-          playPad(now, t.chords[chordIdx], vol, dest, barDur, t.padType, t.padCutoff);
-        }
+      if (section === 'INTRO') {
+        if (t.introStyle === 'pad') { playK = false; playS = false; playB = false; playL = false; }
+        else if (t.introStyle === 'drums') { playB = false; playL = false; }
+        else if (t.introStyle === 'bass') { playL = false; }
+        else if (t.introStyle === 'pluck') { playK = false; playB = false; }
+      } else if (section === 'BREAK') {
+        playK = false;
       }
 
-      d.step = (d.step + 1) % 16;
-      if (d.step === 0) d.bar = (d.bar + 1) % 64;
+      if (playK) { playKick(d.gainNode, now); d.level = Math.max(d.level, 1.0); }
+      if (playS) { playSnare(d.gainNode, now); d.level = Math.max(d.level, 0.75); }
+      if (playH) { playHat(d.gainNode, now); d.level = Math.max(d.level, 0.45); }
+      if (playB) { playBass(d.gainNode, now, midiToFreq(t.bassPattern[step])); }
+      if (playL) { playSynth(d.gainNode, now, midiToFreq(t.leadPattern[step]), t.synthType); }
 
-      // Plan volgende 16e noot op basis van huidige pitch
-      const stepMs = (beatSec / 4) * 1000;
-      d.timer = setTimeout(() => {
-        if (d.playing) playStep(deckId);
-      }, stepMs);
+      const bpm = getEffectiveBpm(deckId);
+      const stepMs = (60 / bpm / 4) * 1000;
+      if (step === 0) {
+        playPad(d.gainNode, now, t.scale, t.padType, (stepMs * 16) / 1000);
+      }
+
+      d.step++;
+      if (d.step >= 16) {
+        d.step = 0;
+        d.bar = (d.bar + 1) % 64;
+      }
+
+      const vinyl = document.getElementById('vinyl' + deckId);
+      const revSec = 60 / (bpm / 3.6);
+      vinyl.style.animationDuration = `${revSec.toFixed(2)}s`;
+
+      d.timer = setTimeout(() => scheduleStep(deckId), stepMs);
     }
 
-    function togglePlay(id) {
+    function togglePlay(deckId) {
       ensureAudio();
-      const d = decks[id];
+      const d = decks[deckId];
+      if (!d.gainNode) {
+        d.gainNode = audioCtx.createGain();
+        d.gainNode.connect(audioCtx.destination);
+        updateDeckGain(deckId);
+      }
       d.playing = !d.playing;
-      const btn = document.getElementById('play' + id);
-      const vinyl = document.getElementById('vinyl' + id);
+      const btn = document.getElementById('play' + deckId);
+      const vinyl = document.getElementById('vinyl' + deckId);
+      const arm = document.getElementById('arm' + deckId);
+
       if (d.playing) {
         btn.textContent = 'PAUSE';
         vinyl.classList.add('playing');
-        playStep(id);
+        arm.classList.remove('resting');
+        arm.classList.add('on-record');
+        scheduleStep(deckId);
       } else {
         btn.textContent = 'PLAY';
         vinyl.classList.remove('playing');
+        arm.classList.remove('on-record');
+        arm.classList.add('resting');
         clearTimeout(d.timer);
       }
     }
 
-    function cueDeck(id) {
-      const d = decks[id];
-      clearTimeout(d.timer);
+    function cueDeck(deckId) {
+      const d = decks[deckId];
       d.step = 0;
       d.bar = 0;
-      document.getElementById('section' + id).textContent = 'INTRO';
-      if (d.playing) playStep(id);
+      document.getElementById('section' + deckId).textContent = 'INTRO';
+    }
+
+    function renderDeckTrack(deckId, track) {
+      decks[deckId].track = track;
+      decks[deckId].step = 0;
+      decks[deckId].bar = 0;
+      document.getElementById('title' + deckId).textContent = track.title;
+      document.getElementById('artist' + deckId).textContent = track.artist;
+      document.getElementById('section' + deckId).textContent = 'INTRO';
+      document.getElementById('bpm' + deckId).textContent = revealed ? getEffectiveBpm(deckId).toFixed(1) : '???';
+
+      const label = document.getElementById('label' + deckId);
+      if (track.coverUrl) {
+        label.innerHTML = `<img src="${track.coverUrl}" alt="cover" class="w-full h-full object-cover" />`;
+      } else {
+        label.innerHTML = `<span class="text-[10px] font-bold text-white/90 tracking-wider">SIDE ${deckId}</span>`;
+      }
     }
 
     function loadNewRound() {
       const genre = document.getElementById('genreSelect').value;
-      const pool = genre === 'random' ? TRACKS : TRACKS.filter(t => t.genre === genre);
+      const pool = [...LIBRARY[genre]];
       const idxA = Math.floor(Math.random() * pool.length);
-      let idxB = Math.floor(Math.random() * pool.length);
-      if (pool.length > 1 && idxB === idxA) idxB = (idxA + 1) % pool.length;
+      const trackA = pool.splice(idxA, 1)[0];
+      const trackB = pool[Math.floor(Math.random() * pool.length)];
 
-      ['A', 'B'].forEach((id, i) => {
-        const d = decks[id];
-        clearTimeout(d.timer);
-        d.playing = false;
-        d.step = 0;
-        d.bar = 0;
-        d.pitch = 0;
-        d.track = i === 0 ? pool[idxA] : pool[idxB];
-        document.getElementById('play' + id).textContent = 'PLAY';
-        document.getElementById('vinyl' + id).classList.remove('playing');
-        document.getElementById('pitch' + id).value = 0;
-        document.getElementById('pitchVal' + id).textContent = '0.0%';
-        document.getElementById('title' + id).textContent = d.track.title;
-        document.getElementById('artist' + id).textContent = d.track.artist;
-        document.getElementById('genre' + id).textContent = d.track.genre;
-        document.getElementById('bpm' + id).textContent = '???';
-        document.getElementById('section' + id).textContent = 'INTRO';
-        const label = document.getElementById('label' + id);
-        if (label) {
-          label.style.backgroundImage = d.track.cover ? `url('${d.track.cover}')` : '';
+      revealed = false;
+      document.getElementById('resultBanner').classList.add('hidden');
+      document.getElementById('pitchA').value = 0;
+      document.getElementById('pitchB').value = 0;
+      decks.A.pitch = 0;
+      decks.B.pitch = 0;
+      document.getElementById('pitchValA').textContent = '0.0%';
+      document.getElementById('pitchValB').textContent = '0.0%';
+
+      renderDeckTrack('A', trackA);
+      renderDeckTrack('B', trackB);
+    }
+
+    // VU meters
+    function buildVuMeters() {
+      ['A', 'B'].forEach(id => {
+        const container = document.getElementById('vu' + id);
+        container.innerHTML = '';
+        for (let i = 0; i < 10; i++) {
+          const led = document.createElement('div');
+          led.className = 'vu-led';
+          container.appendChild(led);
         }
       });
-      revealed = false;
     }
 
-    // ---- SPOTIFY OAUTH (PKCE) & PLAYLIST LOADER ----
-    const spotifyStatusEl = document.getElementById('spotifyStatus');
+    function updateVuMeters() {
+      ['A', 'B'].forEach(id => {
+        const d = decks[id];
+        d.level = Math.max(0, d.level * 0.86);
+        const leds = document.getElementById('vu' + id).children;
+        const litCount = Math.round(d.level * leds.length);
+        for (let i = 0; i < leds.length; i++) {
+          if (i < litCount) {
+            leds[i].style.background = i >= 8 ? '#ef4444' : i >= 6 ? '#f59e0b' : '#1DB954';
+          } else {
+            leds[i].style.background = '#1f2937';
+          }
+        }
+      });
+      requestAnimationFrame(updateVuMeters);
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS (UI)
+    // =========================================================================
+    document.getElementById('playA').addEventListener('click', () => togglePlay('A'));
+    document.getElementById('playB').addEventListener('click', () => togglePlay('B'));
+    document.getElementById('cueA').addEventListener('click', () => cueDeck('A'));
+    document.getElementById('cueB').addEventListener('click', () => cueDeck('B'));
+    document.getElementById('newRoundBtn').addEventListener('click', loadNewRound);
+    document.getElementById('genreSelect').addEventListener('change', loadNewRound);
+
+    ['A', 'B'].forEach(id => {
+      document.getElementById('pitch' + id).addEventListener('input', e => {
+        const val = parseFloat(e.target.value);
+        decks[id].pitch = val;
+        document.getElementById('pitchVal' + id).textContent = `${val > 0 ? '+' : ''}${val.toFixed(1)}%`;
+        if (revealed) document.getElementById('bpm' + id).textContent = getEffectiveBpm(id).toFixed(1);
+      });
+      document.getElementById('resetPitch' + id).addEventListener('click', () => {
+        document.getElementById('pitch' + id).value = 0;
+        decks[id].pitch = 0;
+        document.getElementById('pitchVal' + id).textContent = '0.0%';
+        if (revealed) document.getElementById('bpm' + id).textContent = getEffectiveBpm(id).toFixed(1);
+      });
+      document.getElementById('vol' + id).addEventListener('input', e => {
+        const v = parseFloat(e.target.value);
+        decks[id].vol = v;
+        document.getElementById('volVal' + id).textContent = `${Math.round(v * 100)}%`;
+        updateDeckGain(id);
+      });
+      document.getElementById('nudgeBack' + id).addEventListener('click', () => { decks[id].step = (decks[id].step + 15) % 16; });
+      document.getElementById('nudgeFwd' + id).addEventListener('click', () => { decks[id].step = (decks[id].step + 1) % 16; });
+    });
+
+    document.getElementById('crossfader').addEventListener('input', () => {
+      updateDeckGain('A');
+      updateDeckGain('B');
+    });
+
+    document.getElementById('revealBtn').addEventListener('click', () => {
+      revealed = true;
+      const bpmA = getEffectiveBpm('A');
+      const bpmB = getEffectiveBpm('B');
+      const diff = Math.abs(bpmA - bpmB);
+      document.getElementById('bpmA').textContent = bpmA.toFixed(1);
+      document.getElementById('bpmB').textContent = bpmB.toFixed(1);
+      const banner = document.getElementById('resultBanner');
+      banner.classList.remove('hidden');
+      banner.innerHTML = diff <= 0.6
+        ? `<span class="text-[#1DB954] font-bold">Strak gematched!</span> Deck A: ${bpmA.toFixed(1)} BPM &bull; Deck B: ${bpmB.toFixed(1)} BPM (verschil: ${diff.toFixed(2)} BPM)`
+        : `<span class="text-amber-300 font-bold">Nog iets bijstellen:</span> Deck A: ${bpmA.toFixed(1)} BPM &bull; Deck B: ${bpmB.toFixed(1)} BPM (verschil: ${diff.toFixed(2)} BPM)`;
+    });
+
+    // =========================================================================
+    // SPOTIFY OAUTH (PKCE)
+    // =========================================================================
+    const SPOTIFY_SCOPES = 'playlist-read-private playlist-read-collaborative';
+    const REDIRECT_URI = window.location.origin + window.location.pathname;
+
     function setSpotifyStatus(msg, isError = false) {
-      spotifyStatusEl.textContent = msg;
-      spotifyStatusEl.className = `text-[11px] ${isError ? 'text-rose-400' : 'text-amber-400'}`;
-      spotifyStatusEl.classList.remove('hidden');
+      const el = document.getElementById('spotifyStatus');
+      if (!msg) { el.classList.add('hidden'); return; }
+      el.textContent = msg;
+      el.classList.remove('hidden', 'text-red-300', 'text-[#1DB954]', 'text-gray-300');
+      el.classList.add(isError ? 'text-red-300' : 'text-[#1DB954]');
     }
 
-    function base64UrlEncode(buf) {
-      return btoa(String.fromCharCode(...new Uint8Array(buf)))
-        .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    function openSpotifyModal() {
+      document.getElementById('spotifyModal').classList.remove('hidden');
+      document.getElementById('spotifyRedirectInput').value = REDIRECT_URI;
+      const savedId = localStorage.getItem('spotify_client_id') || '';
+      document.getElementById('spotifyClientIdInput').value = savedId;
+
+      if (window.location.protocol === 'file:' || window.location.protocol === 'content:') {
+        document.getElementById('spotifyProtocolWarning').classList.remove('hidden');
+      }
+
+      const token = sessionStorage.getItem('spotify_access_token');
+      if (token) {
+        document.getElementById('spotifyLoginView').classList.add('hidden');
+        document.getElementById('spotifyConnectedView').classList.remove('hidden');
+        fetchSpotifyPlaylists(token);
+      } else {
+        document.getElementById('spotifyLoginView').classList.remove('hidden');
+        document.getElementById('spotifyConnectedView').classList.add('hidden');
+      }
     }
 
-    async function startSpotifyLogin() {
-      const clientId = document.getElementById('spotifyClientId').value.trim();
+    document.getElementById('spotifyBtn').addEventListener('click', openSpotifyModal);
+    document.getElementById('closeSpotifyModal').addEventListener('click', () => {
+      document.getElementById('spotifyModal').classList.add('hidden');
+    });
+
+    document.getElementById('copyRedirectBtn').addEventListener('click', () => {
+      const input = document.getElementById('spotifyRedirectInput');
+      input.select();
+      input.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        document.getElementById('copyRedirectBtn').textContent = 'Gekopieerd!';
+        setTimeout(() => { document.getElementById('copyRedirectBtn').textContent = 'Kopieer'; }, 1500);
+      } catch (_) {}
+    });
+
+    async function sha256(plain) {
+      const data = new TextEncoder().encode(plain);
+      return window.crypto.subtle.digest('SHA-256', data);
+    }
+
+    function base64encode(input) {
+      return btoa(String.fromCharCode(...new Uint8Array(input)))
+        .replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+    }
+
+    function randomString(len) {
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+      let out = '';
+      for (let i = 0; i < len; i++) out += chars.charAt(Math.floor(Math.random() * chars.length));
+      return out;
+    }
+
+    document.getElementById('spotifyConnectBtn').addEventListener('click', async () => {
+      const clientId = document.getElementById('spotifyClientIdInput').value.trim();
       if (!clientId) {
         setSpotifyStatus('Vul eerst je Spotify Client ID in.', true);
         return;
       }
       localStorage.setItem('spotify_client_id', clientId);
-      const verifierBytes = crypto.getRandomValues(new Uint8Array(64));
-      const verifier = base64UrlEncode(verifierBytes);
-      const challengeBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
-      const challenge = base64UrlEncode(challengeBuf);
-      localStorage.setItem('spotify_pkce_verifier', verifier);
+      const verifier = randomString(64);
+      const challenge = base64encode(await sha256(verifier));
+      sessionStorage.setItem('spotify_code_verifier', verifier);
 
-      const redirectUri = window.location.href.split('?')[0].split('#')[0];
-      const scope = 'playlist-read-private playlist-read-collaborative';
-      const url = `https://accounts.spotify.com/authorize?client_id=${encodeURIComponent(clientId)}&response_type=code&redirect_uri=${encodeURIComponent(redirectUri)}&code_challenge_method=S256&code_challenge=${challenge}&scope=${encodeURIComponent(scope)}`;
-
-      // Op een echte gehoste URL (zoals GitHub Pages) direct in hetzelfde tabblad inloggen
-      if (window.location.protocol === 'https:' || window.location.protocol === 'http:') {
-        window.location.href = url;
-        return;
-      }
-
-      // Fallback voor lokale preview-iframes
-      const win = window.open(url, '_blank', 'noopener,noreferrer');
-      if (!win) {
-        setSpotifyStatus('De preview blokkeert redirects (CSP). Open dit HTML-bestand via GitHub Pages of een lokale webserver om in te loggen met Spotify.', true);
+      const params = new URLSearchParams({
+        response_type: 'code',
+        client_id: clientId,
+        scope: SPOTIFY_SCOPES,
+        code_challenge_method: 'S256',
+        code_challenge: challenge,
+        redirect_uri: REDIRECT_URI
+      });
+      const authUrl = `https://accounts.spotify.com/authorize?${params.toString()}`;
+      if (window.location.protocol.startsWith('http')) {
+        window.location.href = authUrl;
       } else {
-        setSpotifyStatus('Spotify-login is geopend in een nieuw tabblad.');
+        window.open(authUrl, '_blank', 'noopener,noreferrer');
       }
-    }
+    });
+
+    document.getElementById('spotifyLogoutBtn').addEventListener('click', () => {
+      sessionStorage.removeItem('spotify_access_token');
+      sessionStorage.removeItem('spotify_code_verifier');
+      setSpotifyStatus('Uitgelogd bij Spotify.');
+      document.getElementById('spotifyLoginView').classList.remove('hidden');
+      document.getElementById('spotifyConnectedView').classList.add('hidden');
+    });
 
     async function handleSpotifyCallback() {
       const params = new URLSearchParams(window.location.search);
       const code = params.get('code');
-      const error = params.get('error');
-      if (error) {
-        setSpotifyStatus('Spotify-login geannuleerd of geweigerd: ' + error, true);
-        window.history.replaceState({}, document.title, window.location.pathname);
-        return;
-      }
       if (!code) return;
 
       const clientId = localStorage.getItem('spotify_client_id');
-      const verifier = localStorage.getItem('spotify_pkce_verifier');
-      if (!clientId || !verifier) {
-        setSpotifyStatus('Login-sessie niet gevonden. Probeer opnieuw in te loggen.', true);
-        return;
-      }
+      const verifier = sessionStorage.getItem('spotify_code_verifier');
+      if (!clientId || !verifier) return;
 
-      const redirectUri = window.location.href.split('?')[0].split('#')[0];
       try {
         const res = await fetch('https://accounts.spotify.com/api/token', {
           method: 'POST',
@@ -1162,287 +971,124 @@
             client_id: clientId,
             grant_type: 'authorization_code',
             code,
-            redirect_uri: redirectUri,
+            redirect_uri: REDIRECT_URI,
             code_verifier: verifier
           })
         });
         const data = await res.json();
         if (data.access_token) {
-          spotifyToken = data.access_token;
-          localStorage.setItem('spotify_access_token', spotifyToken);
-          // Verwijder ?code=... uit de URL zodat hij netjes blijft
-          window.history.replaceState({}, document.title, window.location.pathname);
-          updateSpotifyModalUI();
+          sessionStorage.setItem('spotify_access_token', data.access_token);
+          window.history.replaceState({}, document.title, REDIRECT_URI);
           openSpotifyModal();
-        } else {
-          setSpotifyStatus('Kon geen Spotify-token ophalen: ' + (data.error_description || data.error || 'onbekende fout'), true);
-          document.getElementById('spotifyModal').classList.remove('hidden');
         }
-      } catch (e) {
-        setSpotifyStatus('Netwerkfout bij het ophalen van het Spotify-token.', true);
-        document.getElementById('spotifyModal').classList.remove('hidden');
+      } catch (err) {
+        console.error('Spotify token fout:', err);
       }
     }
 
-    async function fetchSpotifyPlaylists() {
-      if (!spotifyToken) return;
+    async function fetchSpotifyPlaylists(token) {
+      const select = document.getElementById('spotifyPlaylistSelect');
+      select.innerHTML = '<option value="">Afspeellijsten laden...</option>';
       try {
-        const res = await fetch('https://api.spotify.com/v1/me/playlists?limit=30', {
-          headers: { Authorization: `Bearer ${spotifyToken}` }
+        const res = await fetch('https://api.spotify.com/v1/me/playlists?limit=50', {
+          headers: { Authorization: `Bearer ${token}` }
         });
         if (!res.ok) {
           let errMsg = '';
-          try {
-            const errData = await res.json();
-            errMsg = errData.error?.message || '';
-          } catch (_) {}
-
-          if (res.status === 401) {
-            spotifyToken = null;
-            localStorage.removeItem('spotify_access_token');
-            updateSpotifyModalUI();
-            setSpotifyStatus('Sessie verlopen (401), log opnieuw in.', true);
-            return;
-          }
-          if (res.status === 403) {
-            setSpotifyStatus('Toegang geweigerd (403). Voeg je Spotify e-mailadres toe onder "User Management" in je Spotify Developer Dashboard.', true);
-            return;
-          }
+          try { const e = await res.json(); errMsg = e.error?.message || ''; } catch (_) {}
           setSpotifyStatus(`Kon afspeellijsten niet ophalen (${res.status}${errMsg ? ': ' + errMsg : ''}).`, true);
           return;
         }
         const data = await res.json();
-        const select = document.getElementById('spotifyPlaylistSelect');
+        const items = data.items || [];
         select.innerHTML = '';
-        if (!data.items || data.items.length === 0) {
-          setSpotifyStatus('Geen afspeellijsten gevonden op dit Spotify-account.', true);
-          return;
-        }
-        (data.items || []).forEach(pl => {
+        items.forEach(pl => {
           if (!pl || !pl.id) return;
           const total = pl.tracks?.total ?? pl.items?.total ?? '?';
           const opt = document.createElement('option');
           opt.value = pl.id;
-          opt.textContent = `${pl.name || 'Naamloze lijst'} (${total})`;
+          opt.textContent = `${pl.name} (${total} nummers)`;
           select.appendChild(opt);
         });
-      } catch (e) {
-        setSpotifyStatus('Netwerkfout bij ophalen afspeellijsten: ' + (e.message || 'onbekend'), true);
+        setSpotifyStatus('');
+      } catch (err) {
+        setSpotifyStatus(`Netwerkfout bij ophalen afspeellijsten: ${err.message}`, true);
       }
     }
 
-    async function loadFromSpotifyPlaylist() {
+    document.getElementById('spotifyLoadTracksBtn').addEventListener('click', async () => {
+      const token = sessionStorage.getItem('spotify_access_token');
       const playlistId = document.getElementById('spotifyPlaylistSelect').value;
-      if (!playlistId || !spotifyToken) return;
-      setSpotifyStatus('Nummers en BPM ophalen van Spotify...');
+      if (!token || !playlistId) return;
+
       try {
         const res = await fetch(`https://api.spotify.com/v1/playlists/${playlistId}/tracks?limit=50`, {
-          headers: { Authorization: `Bearer ${spotifyToken}` }
+          headers: { Authorization: `Bearer ${token}` }
         });
         if (!res.ok) {
           let errMsg = '';
-          try {
-            const errData = await res.json();
-            errMsg = errData.error?.message || '';
-          } catch (_) {}
+          try { const e = await res.json(); errMsg = e.error?.message || ''; } catch (_) {}
+          if (res.status === 403) {
+            setSpotifyStatus('Toegang geweigerd (403). Tip: kies een ZELF gemaakte afspeellijst (Spotify blokkeert vaak lijsten zoals Discover Weekly/Daily Mix).', true);
+            return;
+          }
           setSpotifyStatus(`Kon nummers niet ophalen (${res.status}${errMsg ? ': ' + errMsg : ''}).`, true);
           return;
         }
         const data = await res.json();
-        // Ondersteun zowel i.track (oud) als i.item (nieuw) of direct een track-object
-        const items = (data.items || [])
+        const tracks = (data.items || [])
           .map(i => i?.track || i?.item || (i?.id ? i : null))
-          .filter(t => t && t.id);
-        if (items.length < 2) {
-          setSpotifyStatus(`Geen bruikbare nummers gevonden (gevonden: ${items.length}). Controleer of de lijst openbare/normale tracks bevat.`, true);
+          .filter(t => t && t.id && t.name);
+
+        if (tracks.length < 2) {
+          setSpotifyStatus('Deze afspeellijst moet minimaal 2 nummers bevatten.', true);
           return;
         }
-        const iA = Math.floor(Math.random() * items.length);
-        let iB = Math.floor(Math.random() * items.length);
-        if (iB === iA) iB = (iA + 1) % items.length;
-        const picked = [items[iA], items[iB]];
 
-        // Haal accurate BPM op via audio-features
-        let bpms = [null, null];
+        const shuffled = [...tracks].sort(() => Math.random() - 0.5);
+        const pickA = shuffled[0];
+        const pickB = shuffled[1];
+
+        // Probeer BPM op te halen via audio-features
+        let bpmA = 124, bpmB = 124;
         try {
-          const featRes = await fetch(`https://api.spotify.com/v1/audio-features?ids=${picked[0].id},${picked[1].id}`, {
-            headers: { Authorization: `Bearer ${spotifyToken}` }
+          const afRes = await fetch(`https://api.spotify.com/v1/audio-features?ids=${pickA.id},${pickB.id}`, {
+            headers: { Authorization: `Bearer ${token}` }
           });
-          if (featRes.ok) {
-            const featData = await featRes.json();
-            if (featData.audio_features) {
-              bpms = featData.audio_features.map(f => (f && f.tempo) ? Number(f.tempo) : null);
-            }
+          if (afRes.ok) {
+            const af = await afRes.json();
+            if (af.audio_features?.[0]?.tempo) bpmA = af.audio_features[0].tempo;
+            if (af.audio_features?.[1]?.tempo) bpmB = af.audio_features[1].tempo;
           }
         } catch (_) {}
 
-        ['A', 'B'].forEach((id, i) => {
-          const sp = picked[i];
-          const baseTemplate = TRACKS[Math.floor(Math.random() * TRACKS.length)];
-          const accurateBpm = bpms[i] || baseTemplate.bpm;
-          const cover = (sp.album && sp.album.images && sp.album.images[0]) ? sp.album.images[0].url : '';
-          const d = decks[id];
-          clearTimeout(d.timer);
-          d.playing = false;
-          d.step = 0;
-          d.bar = 0;
-          d.pitch = 0;
-          d.track = {
-            ...baseTemplate,
-            title: sp.name,
-            artist: (sp.artists || []).map(a => a.name).join(', '),
-            genre: 'spotify',
-            bpm: accurateBpm,
-            cover
-          };
-          document.getElementById('play' + id).textContent = 'PLAY';
-          document.getElementById('vinyl' + id).classList.remove('playing');
-          document.getElementById('pitch' + id).value = 0;
-          document.getElementById('pitchVal' + id).textContent = '0.0%';
-          document.getElementById('title' + id).textContent = d.track.title;
-          document.getElementById('artist' + id).textContent = d.track.artist;
-          document.getElementById('genre' + id).textContent = 'SPOTIFY';
-          document.getElementById('bpm' + id).textContent = '???';
-          document.getElementById('section' + id).textContent = 'INTRO';
-          const label = document.getElementById('label' + id);
-          if (label) label.style.backgroundImage = cover ? `url('${cover}')` : '';
-        });
+        const baseA = generateProceduralTrack(document.getElementById('genreSelect').value, 0);
+        const baseB = generateProceduralTrack(document.getElementById('genreSelect').value, 1);
 
-        revealed = false;
+        baseA.title = pickA.name;
+        baseA.artist = (pickA.artists || []).map(a => a.name).join(', ') || 'Onbekend';
+        baseA.coverUrl = pickA.album?.images?.[0]?.url || null;
+        baseA.baseBpm = Math.round(bpmA * 10) / 10;
+        baseA.isSpotify = true;
+
+        baseB.title = pickB.name;
+        baseB.artist = (pickB.artists || []).map(a => a.name).join(', ') || 'Onbekend';
+        baseB.coverUrl = pickB.album?.images?.[0]?.url || null;
+        baseB.baseBpm = Math.round(bpmB * 10) / 10;
+        baseB.isSpotify = true;
+
+        renderDeckTrack('A', baseA);
+        renderDeckTrack('B', baseB);
         document.getElementById('spotifyModal').classList.add('hidden');
-        spotifyStatusEl.classList.add('hidden');
-      } catch (e) {
-        setSpotifyStatus('Fout bij inladen van Spotify-nummers: ' + (e.message || 'onbekend'), true);
-      }
-    }
-
-    function updateSpotifyModalUI() {
-      const currentUri = window.location.href.split('?')[0].split('#')[0];
-      document.getElementById('redirectUriDisplay').value = currentUri;
-      if (currentUri.startsWith('content://') || currentUri.startsWith('file://')) {
-        setSpotifyStatus('Spotify accepteert geen lokaal bestandspad (content:// of file://) als Redirect URI. Host dit bestand gratis op bijv. GitHub Pages of Netlify Drop voor een https:// URL.', true);
-      }
-      const savedId = localStorage.getItem('spotify_client_id');
-      if (savedId) document.getElementById('spotifyClientId').value = savedId;
-      const loggedIn = !!spotifyToken;
-      document.getElementById('spotifyLoginView').classList.toggle('hidden', loggedIn);
-      document.getElementById('spotifyConnectedView').classList.toggle('hidden', !loggedIn);
-      document.getElementById('spotifyBtnText').textContent = loggedIn ? 'Spotify ✓' : 'Spotify';
-    }
-
-    function openSpotifyModal() {
-      spotifyStatusEl.classList.add('hidden');
-      updateSpotifyModalUI();
-      document.getElementById('spotifyModal').classList.remove('hidden');
-      if (spotifyToken) fetchSpotifyPlaylists();
-    }
-
-    document.getElementById('spotifyBtn').addEventListener('click', openSpotifyModal);
-    document.getElementById('closeSpotifyModal').addEventListener('click', () => document.getElementById('spotifyModal').classList.add('hidden'));
-    document.getElementById('copyRedirectUriBtn').addEventListener('click', () => {
-      const input = document.getElementById('redirectUriDisplay');
-      const btn = document.getElementById('copyRedirectUriBtn');
-      input.focus();
-      input.select();
-      input.setSelectionRange(0, 99999);
-      try {
-        document.execCommand('copy');
-        btn.textContent = 'Gekopieerd!';
-        btn.classList.add('text-emerald-400', 'border-emerald-500/50');
-        setTimeout(() => {
-          btn.textContent = 'Kopieer';
-          btn.classList.remove('text-emerald-400', 'border-emerald-500/50');
-        }, 1800);
-      } catch (e) {
-        setSpotifyStatus('Selecteer de URL handmatig en kopieer deze.', true);
+      } catch (err) {
+        setSpotifyStatus(`Fout bij inladen nummers: ${err.message}`, true);
       }
     });
-    document.getElementById('spotifyLoginBtn').addEventListener('click', startSpotifyLogin);
-    document.getElementById('loadSpotifyTracksBtn').addEventListener('click', loadFromSpotifyPlaylist);
-    document.getElementById('spotifyLogoutBtn').addEventListener('click', () => {
-      spotifyToken = null;
-      localStorage.removeItem('spotify_access_token');
-      updateSpotifyModalUI();
-    });
 
-    function checkMatch() {
-      const a = decks.A;
-      const b = decks.B;
-      const userA = a.track.bpm * (1 + a.pitch / 100);
-      const userB = b.track.bpm * (1 + b.pitch / 100);
-      const diff = Math.abs(userA - userB);
-      const score = Math.max(0, Math.round(100 - diff * 10));
-
-      document.getElementById('bpmA').textContent = a.track.bpm.toFixed(1);
-      document.getElementById('bpmB').textContent = b.track.bpm.toFixed(1);
-      document.getElementById('resOrigA').textContent = a.track.bpm.toFixed(1) + ' BPM';
-      document.getElementById('resUserA').textContent = userA.toFixed(1) + ' BPM';
-      document.getElementById('resOrigB').textContent = b.track.bpm.toFixed(1) + ' BPM';
-      document.getElementById('resUserB').textContent = userB.toFixed(1) + ' BPM';
-      document.getElementById('resDiff').textContent = diff.toFixed(2);
-      document.getElementById('resultScore').textContent = score + '%';
-
-      const badge = document.getElementById('resultBadge');
-      const msg = document.getElementById('resultMessage');
-      if (score >= 95) {
-        badge.textContent = 'Perfecte Match!';
-        badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase mb-2 bg-emerald-500/20 text-emerald-400';
-        msg.textContent = 'Strak in de maat! Klaar voor de club.';
-        if (!revealed) streak++;
-      } else if (score >= 80) {
-        badge.textContent = 'Goed bezig!';
-        badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase mb-2 bg-amber-500/20 text-amber-400';
-        msg.textContent = 'Heel dichtbij, nog een tikje fijner bijstellen.';
-        if (!revealed) streak++;
-      } else {
-        badge.textContent = 'Trainwreck';
-        badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase mb-2 bg-rose-500/20 text-rose-400';
-        msg.textContent = 'De beats lopen nog te ver uit elkaar.';
-        if (!revealed) streak = 0;
-      }
-      revealed = true;
-      document.getElementById('streakVal').textContent = streak;
-      document.getElementById('resultModal').classList.remove('hidden');
-    }
-
-    // Event listeners
-    ['A', 'B'].forEach(id => {
-      document.getElementById('play' + id).addEventListener('click', () => togglePlay(id));
-      document.getElementById('cue' + id).addEventListener('click', () => cueDeck(id));
-      document.getElementById('pitch' + id).addEventListener('input', (e) => {
-        const val = Number(e.target.value);
-        decks[id].pitch = val;
-        document.getElementById('pitchVal' + id).textContent = (val > 0 ? '+' : '') + val.toFixed(1) + '%';
-      });
-      document.getElementById('trim' + id).addEventListener('input', (e) => {
-        decks[id].trim = Number(e.target.value);
-      });
-      document.getElementById('resetPitch' + id).addEventListener('click', () => {
-        decks[id].pitch = 0;
-        document.getElementById('pitch' + id).value = 0;
-        document.getElementById('pitchVal' + id).textContent = '0.0%';
-      });
-    });
-
-    document.getElementById('crossfader').addEventListener('input', (e) => {
-      const x = Number(e.target.value) / 100;
-      decks.A.gain = Math.cos(x * 0.5 * Math.PI);
-      decks.B.gain = Math.cos((1 - x) * 0.5 * Math.PI);
-    });
-
-    document.getElementById('genreSelect').addEventListener('change', loadNewRound);
-    document.getElementById('newRoundBtn').addEventListener('click', loadNewRound);
-    document.getElementById('checkBtn').addEventListener('click', checkMatch);
-    document.getElementById('closeModalBtn').addEventListener('click', () => document.getElementById('resultModal').classList.add('hidden'));
-    document.getElementById('nextRoundBtn').addEventListener('click', () => {
-      document.getElementById('resultModal').classList.add('hidden');
-      loadNewRound();
-    });
-
-    // Start
-    loadNewRound();
+    // Init
+    buildVuMeters();
     updateVuMeters();
-    updateSpotifyModalUI();
+    loadNewRound();
     handleSpotifyCallback();
   </script>
 </body>
