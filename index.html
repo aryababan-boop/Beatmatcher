@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="nl">
 <head>
@@ -1192,15 +1191,33 @@
           headers: { Authorization: `Bearer ${spotifyToken}` }
         });
         if (!res.ok) {
-          spotifyToken = null;
-          localStorage.removeItem('spotify_access_token');
-          updateSpotifyModalUI();
-          setSpotifyStatus('Sessie verlopen, log opnieuw in.', true);
+          let errMsg = '';
+          try {
+            const errData = await res.json();
+            errMsg = errData.error?.message || '';
+          } catch (_) {}
+
+          if (res.status === 401) {
+            spotifyToken = null;
+            localStorage.removeItem('spotify_access_token');
+            updateSpotifyModalUI();
+            setSpotifyStatus('Sessie verlopen (401), log opnieuw in.', true);
+            return;
+          }
+          if (res.status === 403) {
+            setSpotifyStatus('Toegang geweigerd (403). Voeg je Spotify e-mailadres toe onder "User Management" in je Spotify Developer Dashboard.', true);
+            return;
+          }
+          setSpotifyStatus(`Kon afspeellijsten niet ophalen (${res.status}${errMsg ? ': ' + errMsg : ''}).`, true);
           return;
         }
         const data = await res.json();
         const select = document.getElementById('spotifyPlaylistSelect');
         select.innerHTML = '';
+        if (!data.items || data.items.length === 0) {
+          setSpotifyStatus('Geen afspeellijsten gevonden op dit Spotify-account.', true);
+          return;
+        }
         (data.items || []).forEach(pl => {
           const opt = document.createElement('option');
           opt.value = pl.id;
@@ -1208,7 +1225,7 @@
           select.appendChild(opt);
         });
       } catch (e) {
-        setSpotifyStatus('Kon afspeellijsten niet ophalen.', true);
+        setSpotifyStatus('Netwerkfout bij ophalen afspeellijsten: ' + (e.message || 'onbekend'), true);
       }
     }
 
@@ -1416,4 +1433,3 @@
   </script>
 </body>
 </html>
-```
